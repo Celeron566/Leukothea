@@ -1,6 +1,5 @@
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
-import { getLanguageCodesISO639 } from 'anylang/languages';
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bundle/desktop';
 import Papa from 'papaparse';
 import { cn } from '@bem-react/classname';
 
@@ -9,14 +8,16 @@ import { Page } from '../../../components/layouts/Page/Page';
 import { TranslationCard } from '../../../components/layouts/TranslationCard/TranslationCard';
 import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
 import { Icon } from '../../../components/primitives/Icon/Icon.bundle/desktop';
-import { Select } from '../../../components/primitives/Select/Select.bundle/desktop';
 import { Textinput } from '../../../components/primitives/Textinput/Textinput.bundle/desktop';
 import { ToastMessages } from '../../../components/primitives/ToastMessages/ToastMessages';
 import { useToastMessages } from '../../../components/primitives/ToastMessages/useToastMessages';
 import { isMobileBrowser } from '../../../lib/browser';
 import { saveFile } from '../../../lib/files';
 import { useConcurrentTTS } from '../../../lib/hooks/useConcurrentTTS';
-import { getLanguageNameByCode, getMessage } from '../../../lib/language';
+import { useConfirm } from '../../../lib/hooks/useConfirm';
+import { useDebouncedInput } from '../../../lib/hooks/useDebouncedInput';
+import { useKeyboardModifiers } from '../../../lib/hooks/useKeyboardModifiers';
+import { getMessage } from '../../../lib/language';
 import { isTextsContainsSubstring } from '../../../lib/utils';
 import { clearTranslations } from '../../../requests/backend/translations/clearTranslations';
 import { ITranslationEntryWithKey } from '../../../requests/backend/translations/data';
@@ -24,13 +25,9 @@ import { deleteTranslation } from '../../../requests/backend/translations/delete
 import { getTranslations } from '../../../requests/backend/translations/getTranslations';
 import { ITranslation } from '../../../types/translation/Translation';
 
-import { OptionsPanel } from './OptionsPanel/OptionsPanel';
-
 import './DictionaryPage.css';
 
 export const cnDictionaryPage = cn('DictionaryPage');
-
-const langCodes = getLanguageCodesISO639('v1');
 
 // TODO: implement as option
 export interface IDictionaryPageProps {
@@ -73,42 +70,184 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 	}, []);
 
 	//
-	// Hooks
+	// Selection & Bulk Actions
 	//
 
-	const remove = useImmutableCallback(
-		async (entryKey: number) => {
+	const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+
+	// Remove checked items that no longer exist
+	useEffect(() => {
+		if (entries === null) return;
+
+		const notExistItems = { ...checkedItems };
+
+		entries.forEach(({ key }) => {
+			delete notExistItems[key];
+		});
+
+		const notExistsKeys = Object.keys(notExistItems);
+		if (notExistsKeys.length > 0) {
+			const fixedDictionary = { ...checkedItems };
+
+			notExistsKeys.forEach((key) => {
+				delete fixedDictionary[key as any];
+			});
+
+			setCheckedItems(fixedDictionary);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [entries]);
+
+	const keyboardModifiers = useKeyboardModifiers();
+	const lastCheckbox = useRef<null | number>(null);
+
+	const toggleCheckbox = useCallback(
+		(id: number) => {
+			if (entries === null) return;
+			const isSelected = id in checkedItems;
+			const isMultiSelect = keyboardModifiers.shift;
+
+			const getTranslationsKeysRange = (a: number, b: number) => {
+				const keys: number[] = [];
+
+				let checkpoints = 0;
+				for (const item of entries) {
+					const isCheckpoint = item.key === a || item.key === b;
+					if (isCheckpoint) {
+						checkpoints++;
+					}
+
+					// Skip if checkpoint still not found
+					if (checkpoints === 0) continue;
+
+					keys.push(item.key);
+
+					const isFirstAndLast = item.key === a && item.key === b;
+					if (checkpoints > 1 || isFirstAndLast) break;
+				}
+
+				return keys;
+			};
+
+			const newState = { ...checkedItems };
+
+			const keysList =
+				isMultiSelect && lastCheckbox.current !== null
+					? getTranslationsKeysRange(lastCheckbox.current, id)
+					: [id];
+
+			keysList.forEach((keyId) => {
+				if (isSelected) {
+					delete newState[keyId];
+				} else {
+					newState[keyId] = true;
+				}
+			});
+
+			lastCheckbox.current = id;
+			setCheckedItems(newState);
+		},
+		[checkedItems, entries, keyboardModifiers],
+	);
+
+	const selectedItemsNumber = Object.keys(checkedItems).length;
+
+	const toggleSelectionAll = useCallback(() => {
+		if (entries === null) return;
+
+		const selectedItems: Record<number, boolean> = {};
+		const shouldSelectAll =
+			selectedItemsNumber === 0 || selectedItemsNumber < entries.length;
+
+		if (shouldSelectAll) {
+			entries.forEach(({ key }) => {
+				selectedItems[key] = true;
+			});
+		}
+
+		setCheckedItems(selectedItems);
+	}, [entries, selectedItemsNumber]);
+
+	//
+	// Confirmation & Deletion
+	//
+
+	const requestConfirm = useConfirm();
+
+	const remove = useCallback(
+		(entryKey: number) => {
 			if (entries === null) return;
 
 			// Always resolve by IDB key — filtered list indices must not be used
-			// (they point at a different entry once From/To/search filters apply).
 			const entry = entries.find(({ key }) => key === entryKey);
 			if (entry === undefined) return;
 
 			const translation = entry.data.translation;
+			const proceedDelete = () => {
+				deleteTranslation(entryKey).then(() => {
+					setEntries((state) => {
+						if (state === null) return state;
+						return state.filter(({ key }) => key !== entryKey);
+					});
+				});
+			};
 
-			if (
-				confirmDelete &&
-				!confirm(
-					getMessage('dictionary_deleteConfirmation') +
+			if (confirmDelete) {
+				requestConfirm({
+					message:
+						getMessage('dictionary_deleteConfirmation') +
 						'\n\n---\n\n' +
 						translation.originalText +
 						'\n\n---\n\n' +
 						translation.translatedText,
-				)
-			)
-				return;
-
-			await deleteTranslation(entry.key);
-
-			setEntries((state) => {
-				if (state === null) return state;
-
-				return state.filter(({ key }) => key !== entryKey);
-			});
+					onAccept: proceedDelete,
+				});
+			} else {
+				proceedDelete();
+			}
 		},
-		[confirmDelete, entries],
+		[confirmDelete, entries, requestConfirm],
 	);
+
+	const deleteSelectedEntries = useCallback(() => {
+		const selectedEntriesId = Object.keys(checkedItems).map(Number);
+		if (selectedEntriesId.length === 0) return;
+
+		const deleteSelected = () => {
+			Promise.all(selectedEntriesId.map((id) => deleteTranslation(id))).finally(
+				updateData,
+			);
+		};
+
+		const checkedItemsNumber = String(Object.keys(checkedItems).length);
+		requestConfirm({
+			message: getMessage(
+				'history_message_deleteSelectedEntriesConfirmation',
+				checkedItemsNumber,
+			),
+			onAccept: deleteSelected,
+		});
+	}, [checkedItems, requestConfirm, updateData]);
+
+	const removeAll = useCallback(() => {
+		requestConfirm({
+			message: getMessage('dictionary_deleteAll'),
+			onAccept: () => {
+				clearTranslations()
+					.then(() => {
+						setEntries(null);
+						updateData();
+						addMessage(
+							getMessage('dictionary_message_deleteAll_success'),
+							'info',
+						);
+					})
+					.catch(() => {
+						addMessage(getMessage('message_unknownError'), 'error');
+					});
+			},
+		});
+	}, [addMessage, requestConfirm, updateData]);
 
 	const exportDictionary = useCallback(() => {
 		const fields: (keyof ITranslation)[] = [
@@ -131,20 +270,6 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 		);
 	}, [entries]);
 
-	const removeAll = useCallback(() => {
-		if (!confirm(getMessage('dictionary_deleteAll'))) return;
-
-		clearTranslations()
-			.then(() => {
-				setEntries(null);
-				updateData();
-				addMessage(getMessage('dictionary_message_deleteAll_success'), 'info');
-			})
-			.catch(() => {
-				addMessage(getMessage('message_unknownError'), 'error');
-			});
-	}, [addMessage, updateData]);
-
 	//
 	// TTS
 	//
@@ -165,20 +290,17 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 	}, [entries, ttsPlayer, ttsState]);
 
 	//
-	// Render
+	// Search & Render
 	//
 
 	const isMobile = useMemo(() => isMobileBrowser(), []);
 
-	const [search, setSearch] = useState<string>('');
-	const [from, setFrom] = useState<string | string[] | undefined>('any');
-	const [to, setTo] = useState<string | string[] | undefined>('any');
+	const searchInput = useDebouncedInput('');
+	const search = searchInput.debouncedValue;
 
 	const resetFilters = useCallback(() => {
-		setFrom('any');
-		setTo('any');
-		setSearch('');
-	}, []);
+		searchInput.setValue('');
+	}, [searchInput]);
 
 	const renderedEntries = useMemo(() => {
 		if (entries === null) return;
@@ -193,30 +315,19 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 				</div>
 			);
 
-		// Filter entries if need
-		// TODO: optimize it. Filtrate it on backend, debounce search input handling
-		const fromIsEmpty = from === undefined || from === 'any';
-		const toIsEmpty = to === undefined || to === 'any';
+		// Filter entries
 		const filteredEntries =
-			fromIsEmpty && toIsEmpty && search.length === 0
+			search.length === 0
 				? entries
 				: entries.filter((entry) => {
 						const translation = entry.data.translation;
 
-						if (!fromIsEmpty && translation.from !== from) return false;
-						if (!toIsEmpty && translation.to !== to) return false;
-
 						// Match text
-						if (search.length !== 0) {
-							const isTextsMatchSearch = isTextsContainsSubstring(
-								search,
-								[translation.originalText, translation.translatedText],
-								true,
-							);
-							return isTextsMatchSearch;
-						}
-
-						return true;
+						return isTextsContainsSubstring(
+							search,
+							[translation.originalText, translation.translatedText],
+							true,
+						);
 					});
 
 		// Empty content
@@ -240,6 +351,7 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 					key={key}
 					translation={translation}
 					timestamp={timestamp}
+					searchQuery={search}
 					onPressTTS={(target) => {
 						if (target === 'original') {
 							toggleTTS(key, translation.from, translation.originalText);
@@ -247,6 +359,15 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 							toggleTTS(key, translation.to, translation.translatedText);
 						}
 					}}
+					headStartSlot={
+						<Checkbox
+							checked={key in checkedItems}
+							setChecked={() => {
+								toggleCheckbox(key);
+							}}
+							title={getMessage('history_control_selectEntry')}
+						/>
+					}
 					controlPanelSlot={
 						<Button
 							view="clear"
@@ -261,98 +382,88 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 				/>
 			);
 		});
-	}, [entries, from, to, search, resetFilters, remove, toggleTTS]);
+	}, [entries, search, resetFilters, checkedItems, toggleTTS, toggleCheckbox, remove]);
 
-	const langsListFrom = useMemo(
-		() => [
-			{ id: 'any', content: getMessage('lang_select') },
-			{ id: 'auto', content: getMessage('lang_detect') },
-			...langCodes.map((langCode) => ({
-				id: langCode,
-				content: getLanguageNameByCode(langCode),
-			})),
-		],
-		[],
-	);
-
-	const langsListTo = useMemo(
-		() => [
-			{ id: 'any', content: getMessage('lang_select') },
-			...langCodes.map((langCode) => ({
-				id: langCode,
-				content: getLanguageNameByCode(langCode),
-			})),
-		],
-		[],
-	);
+	const hasSelectedTranslations = selectedItemsNumber > 0;
+	const isIndeterminateTranslationsSelection =
+		hasSelectedTranslations &&
+		entries !== null &&
+		entries.length !== 0 &&
+		entries.length !== selectedItemsNumber;
 
 	return (
 		<Page loading={entries === null}>
 			<div className={cnDictionaryPage({ mobile: isMobile })}>
 				<LayoutFlow indent="2xl">
-					<div className={cnDictionaryPage('Description')}>
-						{getMessage('dictionary_description')}
+					<div className={cnDictionaryPage('Header')}>
+						<div className={cnDictionaryPage('TitleRow')}>
+							<span className={cnDictionaryPage('IconBadge')}>
+								<Icon glyph="dictionary" scalable={false} />
+							</span>
+							<h1 className={cnDictionaryPage('Title')}>
+								{getMessage('dictionary_pageTitle')}
+							</h1>
+							{entries !== null && (
+								<span className={cnDictionaryPage('Counter')}>
+									{entries.length}
+								</span>
+							)}
+						</div>
+						<p className={cnDictionaryPage('Description')}>
+							{getMessage('dictionary_description')}
+						</p>
 					</div>
 
-					<LayoutFlow indent="l" className={cnDictionaryPage('SearchPanel')}>
-						<Textinput
-							placeholder={getMessage('dictionary_searchPlaceholder')}
-							value={search}
-							onInputText={setSearch}
-							className={cnDictionaryPage('SearchControl')}
-							onClearClick={() => {
-								setSearch('');
-							}}
-							hasClear
-						/>
-
-						<OptionsPanel
-							className={cnDictionaryPage('SearchOptions')}
-							view={isMobile ? 'mobile' : 'full'}
-							options={[
-								{
-									title: getMessage('dictionary_filter_from'),
-									content: (
-										<Select
-											options={langsListFrom}
-											value={from}
-											setValue={setFrom}
-										/>
-									),
-								},
-								{
-									title: getMessage('dictionary_filter_to'),
-									content: (
-										<Select
-											options={langsListTo}
-											value={to}
-											setValue={setTo}
-										/>
-									),
-								},
-							]}
-						/>
-					</LayoutFlow>
+					<Textinput
+						placeholder={getMessage('dictionary_searchPlaceholder')}
+						value={searchInput.value}
+						onInputText={searchInput.setValue}
+						className={cnDictionaryPage('SearchControl')}
+						onClearClick={() => {
+							searchInput.setValue('');
+						}}
+						hasClear
+					/>
 
 					<LayoutFlow indent="l" className={cnDictionaryPage('MainContainer')}>
-						<LayoutFlow indent="m" direction="horizontal">
-							{!isMobile && (
+						<div className={cnDictionaryPage('ActionBar')}>
+							<LayoutFlow indent="m" direction="horizontal">
+								<Checkbox
+									indeterminate={isIndeterminateTranslationsSelection}
+									checked={hasSelectedTranslations}
+									setChecked={toggleSelectionAll}
+									disabled={entries === null || entries.length === 0}
+									title={getMessage('history_controls_selectAll')}
+								/>
+
 								<Button
 									view="default"
-									onPress={exportDictionary}
+									onPress={deleteSelectedEntries}
+									disabled={selectedItemsNumber === 0}
+								>
+									{getMessage('history_controls_deleteSelected')}
+								</Button>
+
+								{!isMobile && (
+									<Button
+										view="default"
+										onPress={exportDictionary}
+										disabled={
+											entries === null || entries.length === 0
+										}
+									>
+										{getMessage('dictionary_button_export')}
+									</Button>
+								)}
+								<Button
+									view="default"
+									onPress={removeAll}
 									disabled={entries === null || entries.length === 0}
 								>
-									{getMessage('dictionary_button_export')}
+									{getMessage('dictionary_button_removeAll')}
 								</Button>
-							)}
-							<Button
-								view="default"
-								onPress={removeAll}
-								disabled={entries === null || entries.length === 0}
-							>
-								{getMessage('dictionary_button_removeAll')}
-							</Button>
-						</LayoutFlow>
+							</LayoutFlow>
+						</div>
 
 						<div className={cnDictionaryPage('Entries')}>
 							{renderedEntries}

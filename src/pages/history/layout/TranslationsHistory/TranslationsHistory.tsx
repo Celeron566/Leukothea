@@ -256,7 +256,26 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 
 	return (
 		<div className={cnTranslationsHistory()}>
-			<LayoutFlow indent="xl">
+			<LayoutFlow indent="2xl">
+				<div className={cnTranslationsHistory('Header')}>
+					<div className={cnTranslationsHistory('TitleRow')}>
+						<span className={cnTranslationsHistory('IconBadge')}>
+							<Icon glyph="history" scalable={false} />
+						</span>
+						<h1 className={cnTranslationsHistory('Title')}>
+							{getMessage('history_pageTitle')}
+						</h1>
+						{translations.length > 0 && (
+							<span className={cnTranslationsHistory('Counter')}>
+								{translations.length}
+							</span>
+						)}
+					</div>
+					<p className={cnTranslationsHistory('Description')}>
+						{getMessage('popup_hub_history_description')}
+					</p>
+				</div>
+
 				{!isHistoryEnabled && (
 					<Notification type="default">
 						{getLocalizedNode({
@@ -278,35 +297,49 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 					}}
 				/>
 
-				<LayoutFlow direction="horizontal" indent="l">
-					<Checkbox
-						indeterminate={isIndeterminateTranslationsSelection}
-						checked={hasSelectedTranslations}
-						setChecked={toggleSelectionAll}
-						disabled={translations.length === 0}
-						title={getMessage('history_controls_selectAll')}
-					/>
+				<div className={cnTranslationsHistory('ActionBar')}>
+					<LayoutFlow direction="horizontal" indent="m">
+						<Checkbox
+							indeterminate={isIndeterminateTranslationsSelection}
+							checked={hasSelectedTranslations}
+							setChecked={toggleSelectionAll}
+							disabled={translations.length === 0}
+							title={getMessage('history_controls_selectAll')}
+						/>
 
-					<Button
-						view="default"
-						onPress={deleteSelectedEntries}
-						disabled={selectedItemsNumber === 0}
-					>
-						{getMessage('history_controls_deleteSelected')}
-					</Button>
+						<Button
+							view="default"
+							onPress={deleteSelectedEntries}
+							disabled={selectedItemsNumber === 0}
+						>
+							{getMessage('history_controls_deleteSelected')}
+						</Button>
 
-					<Button
-						view="default"
-						onPress={deleteAllEntries}
-						disabled={translations.length === 0}
-					>
-						{getMessage('history_controls_clearHistory')}
-					</Button>
-				</LayoutFlow>
+						<Button
+							view="default"
+							onPress={deleteAllEntries}
+							disabled={translations.length === 0}
+						>
+							{getMessage('history_controls_clearHistory')}
+						</Button>
+					</LayoutFlow>
+				</div>
 
 				{noEntriesMessage && (
 					<div className={cnTranslationsHistory('EmptyResults')}>
-						{noEntriesMessage}
+						<div className={cnTranslationsHistory('EmptyResultsContent')}>
+							{noEntriesMessage}
+							{search !== '' && (
+								<Button
+									view="action"
+									onPress={() => {
+										searchInput.setValue('');
+									}}
+								>
+									{getMessage('dictionary_resetFilters')}
+								</Button>
+							)}
+						</div>
 					</div>
 				)}
 
@@ -330,6 +363,7 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 								key={key}
 								translation={translation}
 								timestamp={timestamp}
+								searchQuery={search}
 								onPressTTS={(target) => {
 									if (target === 'original') {
 										toggleTTS(

@@ -1,50 +1,64 @@
 .TranslationCard {
-	border: 2px solid var(--translation-card-border-color, #eee);
-	padding: var(--typography-controls-indent-xl);
-	border-radius: var(--typography-controls-border-radius);
+	border: 1px solid var(--translation-card-border-color, rgb(0 0 0 / 8%));
+	padding: 0.85rem 1rem 1rem;
+	border-radius: 12px;
+	background-color: var(--color-essential, #fff);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.TranslationCard:hover {
+	border-color: color-mix(
+		in srgb,
+		var(--color-project, #3b82f6) 30%,
+		var(--translation-card-border-color, rgb(0 0 0 / 8%))
+	);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
 }
 
 .TranslationCard:not(:last-child) {
-	margin-bottom: var(--typography-controls-indent-l);
+	margin-bottom: 0.85rem;
 }
 
 .TranslationCard > :not(:last-child) {
-	margin-bottom: var(--typography-controls-indent-m);
+	margin-bottom: 0.6rem;
 }
 
 .TranslationCard-Head {
 	display: flex;
-	line-height: 100%;
+	align-items: center;
+	min-height: 1.8rem;
 }
 
-.TranslationCard-Meta > :not(:last-child) {
-	margin-right: var(--typography-controls-indent-m);
+.TranslationCard-Meta {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }
 
 .TranslationCard-Meta > * {
 	vertical-align: middle;
 }
 
-.TranslationCard-Lang {
-	display: inline-block;
-	background: #000;
-	color: #fff;
-	padding: var(--typography-controls-indent-m);
-	border-radius: var(--typography-controls-border-radius);
-}
-
 .TranslationCard-Date {
 	color: var(--color-typo-secondary);
+	font-size: 0.78rem;
+	line-height: 1;
 }
 
 .TranslationCard-Control {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
 	margin-left: auto;
 }
 
 .TranslationCard-Content {
 	display: flex;
 	min-height: 3rem;
-	gap: var(--typography-controls-indent-l);
+	gap: 0.65rem;
 }
 
 .TranslationCard_layout_vertical .TranslationCard-Content {
@@ -58,18 +72,44 @@
 .TranslationCard-TextContainer {
 	box-sizing: border-box;
 	width: 100%;
-	border-radius: var(--typography-controls-border-radius);
+	border-radius: 8px;
 	background-color: var(--translation-card-text-container-fill-color, #eee);
+	border: 1px solid color-mix(in srgb, var(--color-typo-primary) 6%, transparent);
+	overflow: hidden;
 }
 
 .TranslationCard-TextAction {
-	padding-top: var(--typography-controls-indent-l);
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.45rem 0.65rem 0.2rem;
+}
+
+.TranslationCard-Lang {
+	display: inline-flex;
+	align-items: center;
+	background: color-mix(in srgb, var(--color-typo-primary) 8%, transparent);
+	color: var(--color-typo-primary);
+	font-weight: 600;
+	font-size: 0.72rem;
+	letter-spacing: 0.02em;
+	padding: 0.15rem 0.45rem;
+	border-radius: 4px;
 }
 
 .TranslationCard-Text {
 	max-height: 400px;
 	overflow: auto;
-	padding: var(--typography-controls-indent-l);
+	padding: 0.45rem 0.75rem 0.75rem;
 	white-space: pre-wrap;
 	scrollbar-width: thin;
+	font-size: 0.92rem;
+	line-height: 1.45;
+}
+
+.TranslationCard-Highlight {
+	background-color: color-mix(in srgb, var(--color-project, #3b82f6) 28%, transparent);
+	color: inherit;
+	padding: 0 0.15rem;
+	border-radius: 3px;
 }

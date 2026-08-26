@@ -14,18 +14,57 @@ export const cnTranslationCard = cn('TranslationCard');
 export type TranslationCardProps = {
 	translation: ITranslation;
 	timestamp?: number;
+	searchQuery?: string;
 	onPressTTS: (target: 'original' | 'translation') => void;
 	controlPanelSlot?: ReactNode | ReactNode[];
 	headStartSlot?: ReactNode | ReactNode[];
 };
 
-// TODO: implement text highlighting for search results
+const renderHighlightedText = (text: string, query?: string): ReactNode => {
+	const trimmedQuery = query?.trim();
+	if (!trimmedQuery) {
+		return text;
+	}
+
+	const lowerText = text.toLowerCase();
+	const lowerQuery = trimmedQuery.toLowerCase();
+	const queryLen = lowerQuery.length;
+
+	let lastIndex = 0;
+	let matchIndex = lowerText.indexOf(lowerQuery, lastIndex);
+
+	if (matchIndex === -1) {
+		return text;
+	}
+
+	const parts: ReactNode[] = [];
+	while (matchIndex !== -1) {
+		if (matchIndex > lastIndex) {
+			parts.push(text.slice(lastIndex, matchIndex));
+		}
+		parts.push(
+			<mark key={lastIndex} className={cnTranslationCard('Highlight')}>
+				{text.slice(matchIndex, matchIndex + queryLen)}
+			</mark>,
+		);
+		lastIndex = matchIndex + queryLen;
+		matchIndex = lowerText.indexOf(lowerQuery, lastIndex);
+	}
+
+	if (lastIndex < text.length) {
+		parts.push(text.slice(lastIndex));
+	}
+
+	return <>{parts}</>;
+};
+
 /**
  * Represent translation data
  */
 export const TranslationCard: FC<TranslationCardProps> = ({
 	translation,
 	timestamp,
+	searchQuery,
 	onPressTTS,
 	controlPanelSlot,
 	headStartSlot,
@@ -64,7 +103,7 @@ export const TranslationCard: FC<TranslationCardProps> = ({
 						</span>
 					</div>
 					<div className={cnTranslationCard('Text')}>
-						{translation.originalText}
+						{renderHighlightedText(translation.originalText, searchQuery)}
 					</div>
 				</div>
 				<div className={cnTranslationCard('TextContainer')}>
@@ -84,7 +123,7 @@ export const TranslationCard: FC<TranslationCardProps> = ({
 						</span>
 					</div>
 					<div className={cnTranslationCard('Text')}>
-						{translation.translatedText}
+						{renderHighlightedText(translation.translatedText, searchQuery)}
 					</div>
 				</div>
 			</div>
