@@ -38,7 +38,7 @@ export class QuickInputManager {
 
 	public start() {
 		this.shadowRoot.createRootNode();
-		// Warm contentscript.css inside the closed shadow so first Shift+Q
+		// Warm contentscript.css inside the closed shadow so first Alt+Q
 		// does not paint an unstyled white flash at the top-left.
 		this.shadowRoot.preloadStyles();
 
@@ -63,12 +63,12 @@ export class QuickInputManager {
 	}
 
 	private isSwapHotkey(evt: KeyboardEvent) {
-		// Shift+Q without Ctrl/Alt/Meta. Use code for physical key, not locale-dependent key.
+		// Alt+Q without Ctrl/Shift/Meta. Use code for physical key, not locale-dependent key.
 		return (
 			evt.code === 'KeyQ' &&
-			evt.shiftKey &&
+			evt.altKey &&
 			!evt.ctrlKey &&
-			!evt.altKey &&
+			!evt.shiftKey &&
 			!evt.metaKey &&
 			!evt.repeat
 		);
@@ -81,7 +81,7 @@ export class QuickInputManager {
 			if (this.isOpen) this.hide();
 			return;
 		}
-		// Closed shadow: also catch Shift+Q on the host path and cancel default.
+		// Closed shadow: also catch Alt+Q on the host path and cancel default.
 		if (this.isOpen && this.isSwapHotkey(evt)) {
 			evt.preventDefault();
 			evt.stopImmediatePropagation();
@@ -94,7 +94,7 @@ export class QuickInputManager {
 	private readonly onKeyDown = (evt: KeyboardEvent) => {
 		if (!this.isSwapHotkey(evt)) return;
 
-		// While open, popup/shadow handlers own Shift+Q. Document-level
+		// While open, popup/shadow handlers own Alt+Q. Document-level
 		// preventDefault + stopImmediatePropagation cannot cancel typing into a
 		// closed-shadow textarea (and would also block the target handler).
 		if (this.isOpen) return;

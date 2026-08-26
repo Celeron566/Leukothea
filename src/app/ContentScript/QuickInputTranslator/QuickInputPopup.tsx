@@ -24,7 +24,7 @@ export interface QuickInputPopupProps {
 	to: string | null;
 	themeMode: ThemeMode;
 	closeHandler: () => void;
-	/** Shift+Q while open — must run with preventDefault on the focused control. */
+	/** Alt+Q while open — must run with preventDefault on the focused control. */
 	swapHandler?: () => void;
 	zIndex?: number;
 }
@@ -38,9 +38,9 @@ const formatError = (reason: unknown): string => {
 
 const isSwapHotkey = (evt: React.KeyboardEvent | KeyboardEvent) =>
 	evt.code === 'KeyQ' &&
-	evt.shiftKey &&
+	evt.altKey &&
 	!evt.ctrlKey &&
-	!evt.altKey &&
+	!evt.shiftKey &&
 	!evt.metaKey &&
 	!evt.repeat;
 
@@ -93,7 +93,7 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 		return () => document.removeEventListener('keydown', onKey);
 	}, [closeHandler]);
 
-	// Cancel Shift+Q on the focused control so "Q" is not typed into the textarea.
+	// Cancel Alt+Q on the focused control so "œ" (on macOS) or "Q" is not typed into the textarea.
 	// Document-level preventDefault is unreliable for closed-shadow inputs.
 	const handleHotkeys = useCallback(
 		(evt: React.KeyboardEvent) => {

@@ -863,7 +863,7 @@
 		"message": "Quick translate"
 	},
 	"quickInput_hint": {
-		"message": "Press Shift+Q anywhere to open. Translates from Your language to the fixed source language. Press Shift+Q again while open to swap direction."
+		"message": "Press Alt+Q anywhere to open. Translates from Your language to the fixed source language. Press Alt+Q again while open to swap direction."
 	},
 	"quickInput_placeholder": {
 		"message": "Type text in $1…",
@@ -884,6 +884,6 @@
 		"message": "Your language and fixed source language are the same — no translation needed."
 	},
 	"quickInput_footerHint": {
-		"message": "Shift+Q swap · Esc or click outside to close"
+		"message": "Alt+Q swap · Esc or click outside to close"
 	}
 }
