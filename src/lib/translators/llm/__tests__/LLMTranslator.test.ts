@@ -5,9 +5,9 @@ describe('LLMTranslator', () => {
 		const expectedPrompt = [
 			'You are a precise translator. Translate the given text from language code "{from}" to language code "{to}".',
 			'',
-			'When the input is more than one word. Return ONLY the direct translation without quotes, explanations, or introductory text.',
+			'When the input is more than one word, return ONLY the direct translation without quotes, explanations, or introductory text.',
 			'',
-			'When the input is a single word, that explain this word like a dictory.',
+			'When the input is a single word, explain this word like a dictionary.',
 		].join('\n');
 
 		expect(DEFAULT_LLM_PROMPT).toBe(expectedPrompt);
@@ -21,10 +21,10 @@ describe('LLMTranslator', () => {
 			'Translate the given text from language code "en" to language code "es".',
 		);
 		expect(prompt).toContain(
-			'When the input is more than one word. Return ONLY the direct translation without quotes, explanations, or introductory text.',
+			'When the input is more than one word, return ONLY the direct translation without quotes, explanations, or introductory text.',
 		);
 		expect(prompt).toContain(
-			'When the input is a single word, that explain this word like a dictory.',
+			'When the input is a single word, explain this word like a dictionary.',
 		);
 	});
 
