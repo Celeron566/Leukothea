@@ -18,8 +18,11 @@ import { ConfigStorage, ObservableAsyncStorage } from '../../ConfigStorage/Confi
 
 import {
 	DictionaryEnvelopeEntry,
+	parseDictionaryEnvelope,
 	serializeDictionaryEnvelope,
+	serializeDictionaryEnvelopeGzip,
 } from '../../../lib/webdav/dictionaryEnvelope';
+import { decompressGzip, isGzip } from '../../../lib/webdav/compression';
 import * as translationsStore from '../../../requests/backend/translations/data';
 
 import {
@@ -60,15 +63,22 @@ const makeDictionaryEnvelope = (
 	extensionVersion = '7.0.12',
 ): string => serializeDictionaryEnvelope(entries, updatedAt, extensionVersion);
 
+const makeDictionaryEnvelopeGzip = async (
+	entries: DictionaryEnvelopeEntry[] = [],
+	updatedAt = 1000,
+	extensionVersion = '7.0.12',
+): Promise<Uint8Array> =>
+	serializeDictionaryEnvelopeGzip(entries, updatedAt, extensionVersion);
+
 const makeMockClient = (path: string): MockClient => ({
 	path,
 	get: vi.fn(async (): Promise<WebDAVGetResult> => {
-		// Dictionary defaults to empty remote create path (404) so config tests
-		// only need to assert on the config client unless they set dictionary state.
-		if (path === WEBDAV_DICTIONARY_PATH) {
-			return { status: 404, bodyText: '', etag: null };
-		}
-		return { status: 404, bodyText: '', etag: null };
+		return {
+			status: 404,
+			bodyText: '',
+			bodyBytes: new Uint8Array(),
+			etag: null,
+		};
 	}),
 	put: vi.fn(async (): Promise<WebDAVPutResult> => ({ etag: '"etag-1"' })),
 	resolveFileUrl: vi.fn(() => `https://example.com/dav/files/user/${path}`),
@@ -960,8 +970,13 @@ describe('WebDAVSyncManager', () => {
 
 		// Remote snapshot should be updated to contain BOTH words
 		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
-		const putBody = dictionaryClient.put.mock.calls[0]?.[0] as string;
-		const parsed = JSON.parse(putBody) as { entries: DictionaryEnvelopeEntry[] };
+		expect(dictionaryClient.put.mock.calls[0]?.[1]).toMatchObject({
+			contentType: 'application/gzip',
+		});
+		const putBody = dictionaryClient.put.mock.calls[0]?.[0] as Uint8Array;
+		expect(isGzip(putBody)).toBe(true);
+		const decompressed = await decompressGzip(putBody);
+		const parsed = JSON.parse(decompressed) as { entries: DictionaryEnvelopeEntry[] };
 		expect(parsed.entries.map((e) => e.translation.originalText)).toEqual([
 			'local-only',
 			'remote-word',
@@ -990,6 +1005,7 @@ describe('WebDAVSyncManager', () => {
 		mockClient.get.mockResolvedValue({
 			status: 200,
 			bodyText: makeEnvelope(configuredConfig(), 1000),
+			bodyBytes: new TextEncoder().encode(makeEnvelope(configuredConfig(), 1000)),
 			etag: '"cfg"',
 		});
 
@@ -1001,6 +1017,7 @@ describe('WebDAVSyncManager', () => {
 		dictionaryClient.get.mockResolvedValue({
 			status: 200,
 			bodyText: makeDictionaryEnvelope([], 1000),
+			bodyBytes: new TextEncoder().encode(makeDictionaryEnvelope([], 1000)),
 			etag: '"dict-old"',
 		});
 
@@ -1010,9 +1027,12 @@ describe('WebDAVSyncManager', () => {
 		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
 		expect(dictionaryClient.put.mock.calls[0]?.[1]).toMatchObject({
 			ifMatch: '"dict-old"',
+			contentType: 'application/gzip',
 		});
-		const body = dictionaryClient.put.mock.calls[0]?.[0] as string;
-		const parsed = JSON.parse(body) as {
+		const body = dictionaryClient.put.mock.calls[0]?.[0] as Uint8Array;
+		expect(isGzip(body)).toBe(true);
+		const decompressed = await decompressGzip(body);
+		const parsed = JSON.parse(decompressed) as {
 			updatedAt: number;
 			entries: Array<Record<string, unknown>>;
 		};
@@ -1140,10 +1160,173 @@ describe('WebDAVSyncManager', () => {
 
 		// Remote should be updated with the tombstone
 		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
-		const body = dictionaryClient.put.mock.calls[0]?.[0] as string;
-		const parsed = JSON.parse(body) as { entries: DictionaryEnvelopeEntry[] };
+		const body = dictionaryClient.put.mock.calls[0]?.[0] as Uint8Array;
+		expect(isGzip(body)).toBe(true);
+		const decompressed = await decompressGzip(body);
+		const parsed = JSON.parse(decompressed) as { entries: DictionaryEnvelopeEntry[] };
 		expect(parsed.entries).toHaveLength(1);
 		expect(parsed.entries[0]?.deletedAt).toBe(now - 1000);
+	});
+
+	test('dictionary reconcile successfully pulls and parses a gzipped remote snapshot', async () => {
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), 1000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
+			{
+				timestamp: 100,
+				translation: {
+					from: 'en',
+					to: 'zh',
+					originalText: 'gzip-word',
+					translatedText: '压缩词',
+				},
+			},
+		];
+		const gzippedBytes = await makeDictionaryEnvelopeGzip(remoteEntries, 6000);
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: '',
+			bodyBytes: gzippedBytes,
+			etag: '"dict-gzip"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		const local = await translationsStore.getEntries(undefined, undefined, {
+			order: 'asc',
+		});
+		expect(local.map(({ data }) => data.translation.originalText)).toEqual([
+			'gzip-word',
+		]);
+		expect(dictionaryClient.put).not.toHaveBeenCalled();
+
+		const dictMeta = await getDictionarySyncMeta();
+		expect(dictMeta.lastDirection).toBe('pull');
+		expect(dictMeta.lastLocalWriteAt).toBe(6000);
+		expect(dictMeta.lastRemoteEtag).toBe('"dict-gzip"');
+	});
+
+	test('dictionary reconcile successfully pulls and parses a legacy uncompressed JSON remote snapshot', async () => {
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), 1000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
+			{
+				timestamp: 200,
+				translation: {
+					from: 'en',
+					to: 'zh',
+					originalText: 'legacy-uncompressed-word',
+					translatedText: '未压缩词',
+				},
+			},
+		];
+		const uncompressedText = makeDictionaryEnvelope(remoteEntries, 7000);
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: uncompressedText,
+			bodyBytes: new TextEncoder().encode(uncompressedText),
+			etag: '"dict-legacy"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		const local = await translationsStore.getEntries(undefined, undefined, {
+			order: 'asc',
+		});
+		expect(local.map(({ data }) => data.translation.originalText)).toEqual([
+			'legacy-uncompressed-word',
+		]);
+		expect(dictionaryClient.put).not.toHaveBeenCalled();
+
+		const dictMeta = await getDictionarySyncMeta();
+		expect(dictMeta.lastDirection).toBe('pull');
+		expect(dictMeta.lastLocalWriteAt).toBe(7000);
+	});
+
+	test('dictionary push uploads a gzipped envelope (verifying magic bytes and roundtrip decompression)', async () => {
+		await translationsStore.addEntry({
+			timestamp: 500,
+			translation: {
+				from: 'en',
+				to: 'zh',
+				originalText: 'magic-bytes-word',
+				translatedText: '魔数词',
+			},
+		});
+
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), 1000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: 9000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeDictionaryEnvelope([], 1000),
+			bodyBytes: new TextEncoder().encode(makeDictionaryEnvelope([], 1000)),
+			etag: '"dict-older"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
+		const options = dictionaryClient.put.mock.calls[0]?.[1];
+		expect(options?.contentType).toBe('application/gzip');
+
+		const uploadedPayload = dictionaryClient.put.mock.calls[0]?.[0] as Uint8Array;
+		expect(uploadedPayload).toBeInstanceOf(Uint8Array);
+		expect(isGzip(uploadedPayload)).toBe(true);
+		expect(uploadedPayload[0]).toBe(0x1f);
+		expect(uploadedPayload[1]).toBe(0x8b);
+
+		const parsed = await parseDictionaryEnvelope(uploadedPayload);
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.envelope.entries).toHaveLength(1);
+		expect(parsed.envelope.entries[0]?.translation.originalText).toBe(
+			'magic-bytes-word',
+		);
 	});
 
 	test('onLocalDictionaryWrite bumps meta and schedules push when enabled', async () => {

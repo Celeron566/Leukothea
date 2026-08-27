@@ -10,7 +10,7 @@ import {
 } from '../../../lib/webdav/configEnvelope';
 import {
 	parseDictionaryEnvelope,
-	serializeDictionaryEnvelope,
+	serializeDictionaryEnvelopeGzip,
 } from '../../../lib/webdav/dictionaryEnvelope';
 import {
 	DEFAULT_TOMBSTONE_TTL_MS,
@@ -908,7 +908,12 @@ export class WebDAVSyncManager {
 			meta = await bumpDictionaryLocalWriteAt(Date.now());
 		}
 
-		let getResult: { status: number; bodyText: string; etag: string | null };
+		let getResult: {
+			status: number;
+			bodyText: string;
+			bodyBytes?: Uint8Array;
+			etag: string | null;
+		};
 		try {
 			getResult = await client.get();
 		} catch (error) {
@@ -942,7 +947,9 @@ export class WebDAVSyncManager {
 			return;
 		}
 
-		const parsed = parseDictionaryEnvelope(getResult.bodyText);
+		const parsed = await parseDictionaryEnvelope(
+			getResult.bodyBytes ?? getResult.bodyText,
+		);
 
 		if (!parsed.ok) {
 			const remoteExt = parsed.extensionVersion;
@@ -1024,7 +1031,7 @@ export class WebDAVSyncManager {
 			const updatedAt =
 				Math.max(meta.lastLocalWriteAt || 0, remote.updatedAt) || now;
 			try {
-				const body = serializeDictionaryEnvelope(
+				const body = await serializeDictionaryEnvelopeGzip(
 					mergeResult.remoteEnvelopeEntries,
 					updatedAt,
 					localExt,
@@ -1033,6 +1040,7 @@ export class WebDAVSyncManager {
 					...(getResult.etag != null && getResult.etag !== ''
 						? { ifMatch: getResult.etag }
 						: {}),
+					contentType: 'application/gzip',
 				});
 				this.dictionaryChainTransferDirection = 'push';
 				await setDictionarySyncMeta({
@@ -1098,8 +1106,15 @@ export class WebDAVSyncManager {
 			const meta = await getDictionarySyncMeta();
 			const updatedAt = meta.lastLocalWriteAt || Date.now();
 			const entries = await this.loadDictionaryEnvelopeEntriesForPush();
-			const body = serializeDictionaryEnvelope(entries, updatedAt, localExt);
-			const putResult = await client.put(body, { createOnly: true });
+			const body = await serializeDictionaryEnvelopeGzip(
+				entries,
+				updatedAt,
+				localExt,
+			);
+			const putResult = await client.put(body, {
+				createOnly: true,
+				contentType: 'application/gzip',
+			});
 			this.dictionaryChainTransferDirection = 'push';
 			await setDictionarySyncMeta({
 				lastLocalWriteAt: updatedAt,

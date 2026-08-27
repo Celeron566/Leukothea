@@ -8,12 +8,15 @@ export type WebDAVCredentials = {
 export type WebDAVGetResult = {
 	status: number;
 	bodyText: string;
+	bodyBytes: Uint8Array;
 	etag: string | null;
 };
 
 export type WebDAVPutResult = {
 	etag: string | null;
 };
+
+export type WebDAVPutBody = string | Uint8Array | ArrayBuffer | Blob;
 
 export type WebDAVPutOptions = {
 	/**
@@ -192,10 +195,13 @@ export class WebDAVClient {
 				Pragma: 'no-cache',
 			}),
 		});
-		const bodyText = await response.text();
+		const buffer = await response.arrayBuffer();
+		const bodyBytes = new Uint8Array(buffer);
+		const bodyText = new TextDecoder().decode(bodyBytes);
 		return {
 			status: response.status,
 			bodyText,
+			bodyBytes,
 			etag: readEtag(response),
 		};
 	}
@@ -254,12 +260,14 @@ export class WebDAVClient {
 	 * Throws WebDAVPreconditionFailedError on 412; other non-2xx as Error.
 	 */
 	public async put(
-		body: string,
+		body: WebDAVPutBody,
 		options: WebDAVPutOptions = {},
 	): Promise<WebDAVPutResult> {
 		await this.ensureParentCollections();
 
-		const contentType = options.contentType ?? 'application/json';
+		const defaultContentType =
+			typeof body === 'string' ? 'application/json' : 'application/gzip';
+		const contentType = options.contentType ?? defaultContentType;
 		const extra: Record<string, string> = {
 			'Content-Type': contentType,
 		};
@@ -273,7 +281,7 @@ export class WebDAVClient {
 		const response = await this.fetchWithTimeout(this.resolveFileUrl(), {
 			method: 'PUT',
 			headers: this.headers(extra),
-			body,
+			body: body as BodyInit,
 		});
 
 		if (response.status === 412) {

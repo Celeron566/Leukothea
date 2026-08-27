@@ -97,9 +97,10 @@ describe('WebDAVClient conditional headers', () => {
 		vi.restoreAllMocks();
 	});
 
-	test('get returns etag from response', async () => {
+	test('get returns etag, bodyText, and bodyBytes from response', async () => {
+		const sampleBytes = new Uint8Array([0x1f, 0x8b, 0x08, 0x00]);
 		const fetchMock = vi.fn(async () => {
-			return new Response('{}', {
+			return new Response(sampleBytes, {
 				status: 200,
 				headers: { ETag: '"abc123"' },
 			});
@@ -110,10 +111,61 @@ describe('WebDAVClient conditional headers', () => {
 		const result = await client.get();
 		expect(result.status).toBe(200);
 		expect(result.etag).toBe('"abc123"');
+		expect(result.bodyBytes).toEqual(sampleBytes);
+		expect(typeof result.bodyText).toBe('string');
+	});
+
+	test('put accepts Uint8Array binary body and defaults to application/gzip', async () => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+			if (init?.method === 'MKCOL') {
+				return new Response(null, { status: 201 });
+			}
+			return new Response(null, {
+				status: 204,
+				headers: { ETag: '"binary-etag"' },
+			});
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const binaryData = new Uint8Array([0x1f, 0x8b, 0x08, 0x00]);
+		const client = new WebDAVClient(credentials);
+		const result = await client.put(binaryData, { ifMatch: '"old"' });
+		expect(result.etag).toBe('"binary-etag"');
+
+		const putCall = fetchMock.mock.calls.find(
+			(call) => (call[1] as RequestInit | undefined)?.method === 'PUT',
+		);
+		expect(putCall).toBeDefined();
+		const headers = (putCall?.[1] as RequestInit).headers as Record<string, string>;
+		expect(headers['Content-Type']).toBe('application/gzip');
+		expect((putCall?.[1] as RequestInit).body).toBe(binaryData);
+	});
+
+	test('put allows overriding contentType for binary body', async () => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+			if (init?.method === 'MKCOL') {
+				return new Response(null, { status: 201 });
+			}
+			return new Response(null, {
+				status: 204,
+				headers: { ETag: '"custom-etag"' },
+			});
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const binaryData = new Uint8Array([0x01, 0x02, 0x03]);
+		const client = new WebDAVClient(credentials);
+		await client.put(binaryData, { contentType: 'application/octet-stream' });
+
+		const putCall = fetchMock.mock.calls.find(
+			(call) => (call[1] as RequestInit | undefined)?.method === 'PUT',
+		);
+		const headers = (putCall?.[1] as RequestInit).headers as Record<string, string>;
+		expect(headers['Content-Type']).toBe('application/octet-stream');
 	});
 
 	test('get bypasses HTTP cache (no-store + no-cache headers)', async () => {
-		const fetchMock = vi.fn(async () => {
+		const fetchMock = vi.fn(async (_url?: string, _init?: RequestInit) => {
 			return new Response('{}', { status: 200, headers: { ETag: '"v1"' } });
 		});
 		vi.stubGlobal('fetch', fetchMock);
@@ -149,7 +201,7 @@ describe('WebDAVClient conditional headers', () => {
 	});
 
 	test('put sends If-Match when provided', async () => {
-		const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
 			if (init?.method === 'MKCOL') {
 				return new Response(null, { status: 201 });
 			}

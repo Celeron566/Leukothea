@@ -2,6 +2,7 @@ import { ITranslationEntry } from '../../requests/backend/translations/data';
 import { TranslationType } from '../../types/translation/Translation';
 
 import { decodeStruct, type } from '../types';
+import { compressGzip, decodePayload } from './compression';
 
 export const DICTIONARY_ENVELOPE_VERSION = 1;
 
@@ -54,9 +55,31 @@ export const serializeDictionaryEnvelope = (
 };
 
 /**
- * Parse remote dictionary envelope text and validate entries with io-ts.
+ * Serialize dictionary entries into a gzip-compressed remote envelope binary payload.
  */
-export const parseDictionaryEnvelope = (text: string): ParseDictionaryEnvelopeResult => {
+export const serializeDictionaryEnvelopeGzip = async (
+	entries: DictionaryEnvelopeEntry[],
+	updatedAt: number,
+	extensionVersion: string,
+): Promise<Uint8Array> => {
+	const jsonText = serializeDictionaryEnvelope(entries, updatedAt, extensionVersion);
+	return await compressGzip(jsonText);
+};
+
+/**
+ * Parse remote dictionary envelope (string, plain UTF-8 bytes, or gzipped bytes)
+ * and validate entries with io-ts.
+ */
+export const parseDictionaryEnvelope = async (
+	input: string | ArrayBufferView | ArrayBufferLike,
+): Promise<ParseDictionaryEnvelopeResult> => {
+	let text: string;
+	try {
+		text = await decodePayload(input);
+	} catch {
+		return { ok: false, error: 'Failed to decompress remote dictionary gzip data' };
+	}
+
 	let raw: unknown;
 	try {
 		raw = JSON.parse(text);
