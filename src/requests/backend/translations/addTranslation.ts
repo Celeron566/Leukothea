@@ -1,3 +1,4 @@
+import { removeDictionaryTombstone } from '../../../app/Background/WebDAVSyncManager/dictionaryTombstones';
 import { type } from '../../../lib/types';
 import { TranslationType } from '../../../types/translation/Translation';
 import { buildBackendRequest } from '../../utils/requestBuilder';
@@ -17,6 +18,13 @@ export const [addTranslationFactory, addTranslation] = buildBackendRequest(
 				const id = await addEntry({
 					translation,
 					timestamp: new Date().getTime(),
+				});
+
+				await removeDictionaryTombstone(translation).catch((error) => {
+					console.error(
+						'[dictionary] failed to remove tombstone after add',
+						error,
+					);
 				});
 
 				notifyDictionaryEntryAdd(translation);

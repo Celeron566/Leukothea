@@ -1,31 +1,46 @@
-import {
-	ITranslationEntry,
-	TranslationEntryType,
-} from '../../requests/backend/translations/data';
+import { ITranslationEntry } from '../../requests/backend/translations/data';
+import { TranslationType } from '../../types/translation/Translation';
 
 import { decodeStruct, type } from '../types';
 
 export const DICTIONARY_ENVELOPE_VERSION = 1;
 
+export type DictionaryEnvelopeEntry = ITranslationEntry & {
+	deletedAt?: number | null;
+	updatedAt?: number;
+};
+
 export type DictionaryEnvelope = {
 	version: number;
 	updatedAt: number;
 	extensionVersion: string;
-	entries: ITranslationEntry[];
+	entries: DictionaryEnvelopeEntry[];
 };
 
 export type ParseDictionaryEnvelopeResult =
 	| { ok: true; envelope: DictionaryEnvelope }
 	| { ok: false; error: string; extensionVersion?: string; updatedAt?: number };
 
-const DictionaryEnvelopeEntriesType = type.array(TranslationEntryType);
+export const DictionaryEnvelopeEntryType = type.intersection([
+	type.type({
+		translation: TranslationType,
+		timestamp: type.number,
+	}),
+	type.partial({
+		translator: type.union([type.string, type.undefined]),
+		deletedAt: type.union([type.number, type.null, type.undefined]),
+		updatedAt: type.union([type.number, type.undefined]),
+	}),
+]);
+
+const DictionaryEnvelopeEntriesType = type.array(DictionaryEnvelopeEntryType);
 
 /**
  * Serialize dictionary entries into the remote envelope JSON string.
- * IndexedDB primary keys are never included — only entry payloads.
+ * IndexedDB primary keys are never included — only entry payloads and tombstone metadata.
  */
 export const serializeDictionaryEnvelope = (
-	entries: ITranslationEntry[],
+	entries: DictionaryEnvelopeEntry[],
 	updatedAt: number,
 	extensionVersion: string,
 ): string => {

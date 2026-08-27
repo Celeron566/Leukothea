@@ -2,6 +2,7 @@ import { isEqual } from 'lodash';
 import browser from 'webextension-polyfill';
 
 import { createSelector } from '../../../lib/effector/createSelector';
+import { compareSemver } from '../../../lib/semver';
 import {
 	decideSyncAction,
 	parseEnvelope,
@@ -11,6 +12,11 @@ import {
 	parseDictionaryEnvelope,
 	serializeDictionaryEnvelope,
 } from '../../../lib/webdav/dictionaryEnvelope';
+import {
+	DEFAULT_TOMBSTONE_TTL_MS,
+	DictionaryEnvelopeEntry,
+	mergeDictionaryEntries,
+} from '../../../lib/webdav/dictionaryMerge';
 import { mergeRemoteConfig, prepareConfigForPush } from '../../../lib/webdav/syncSecrets';
 import {
 	WebDAVClient,
@@ -33,6 +39,7 @@ import {
 	getDictionarySyncMeta,
 	setDictionarySyncMeta,
 } from './dictionarySyncMeta';
+import { getDictionaryTombstones, setDictionaryTombstones } from './dictionaryTombstones';
 import {
 	bumpLocalWriteAt,
 	ConfigSyncDirection,
@@ -93,9 +100,9 @@ const isConfigured = (settings: WebDAVSettings): boolean =>
 	settings.enabled && settings.url.trim() !== '';
 
 /**
- * Bidirectional WebDAV sync of AppConfig + dictionary (last-write-wins + extension version gate).
+ * Bidirectional WebDAV sync of AppConfig + dictionary (3-way merge with tombstones for dictionary).
  *
- * Runtime contract: dirty re-run, alarms, conditional PUT (last-write-wins).
+ * Runtime contract: dirty re-run, alarms, conditional PUT.
  * Dictionary lives in IndexedDB locally; JSON on WebDAV is transport only.
  */
 export class WebDAVSyncManager {
@@ -422,7 +429,7 @@ export class WebDAVSyncManager {
 			const cycleReason: ReconcileReason =
 				reruns === 0 ? this.latestReconcileReason : 'localWrite';
 			await this.runReconcile(cycleReason);
-			// Dictionary is independent LWW; always attempt in the same drain cycle.
+			// Dictionary is independent merge; always attempt in the same drain cycle.
 			await this.runDictionaryReconcile();
 			reruns += 1;
 		}
@@ -882,7 +889,7 @@ export class WebDAVSyncManager {
 	}
 
 	/**
-	 * Independent LWW reconcile for dictionary IndexedDB ↔ remote JSON snapshot.
+	 * 3-way merge reconcile with tombstones for dictionary IndexedDB ↔ remote JSON snapshot.
 	 * Failures are recorded on dictionarySyncMeta and do not abort config sync.
 	 */
 	private async runDictionaryReconcile(): Promise<void> {
@@ -971,16 +978,107 @@ export class WebDAVSyncManager {
 		}
 
 		const remote = parsed.envelope;
-		meta = await getDictionarySyncMeta();
-		const action = decideSyncAction({
-			localWriteAt: meta.lastLocalWriteAt,
-			remoteUpdatedAt: remote.updatedAt,
-			localExt,
-			remoteExt: remote.extensionVersion,
-			remoteConfigValid: true,
+		const cmp = compareSemver(localExt, remote.extensionVersion);
+
+		const localActive = await this.loadDictionaryEntriesForPush();
+		const localTombstones = await getDictionaryTombstones();
+		const now = Date.now();
+
+		const mergeResult = mergeDictionaryEntries({
+			localActive,
+			localTombstones,
+			remoteEntries: remote.entries,
+			now,
 		});
 
-		if (action === 'noop') {
+		if (mergeResult.localChanged) {
+			try {
+				await this.applyRemoteDictionary(mergeResult.mergedActive);
+				await setDictionaryTombstones(mergeResult.mergedTombstones);
+			} catch (error) {
+				const message =
+					error instanceof Error
+						? error.message
+						: 'Failed to apply merged dictionary';
+				await setDictionarySyncMeta({
+					lastError: message,
+					lastDirection: 'none',
+					recovery: null,
+				});
+				return;
+			}
+		}
+
+		if (mergeResult.remoteChanged) {
+			if (cmp < 0) {
+				await setDictionarySyncMeta({
+					lastRemoteUpdatedAt: remote.updatedAt,
+					lastError: `Remote dictionary was written by a newer extension (${remote.extensionVersion}); upgrade this install to sync.`,
+					lastDirection: 'none',
+					recovery: null,
+					...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
+				});
+				return;
+			}
+
+			const updatedAt =
+				Math.max(meta.lastLocalWriteAt || 0, remote.updatedAt) || now;
+			try {
+				const body = serializeDictionaryEnvelope(
+					mergeResult.remoteEnvelopeEntries,
+					updatedAt,
+					localExt,
+				);
+				const putResult = await client.put(body, {
+					...(getResult.etag != null && getResult.etag !== ''
+						? { ifMatch: getResult.etag }
+						: {}),
+				});
+				this.dictionaryChainTransferDirection = 'push';
+				await setDictionarySyncMeta({
+					lastLocalWriteAt: updatedAt,
+					lastRemoteUpdatedAt: updatedAt,
+					lastSyncAt: Date.now(),
+					lastError: null,
+					lastDirection: 'push',
+					recovery: null,
+					lastRemoteEtag: putResult.etag ?? getResult.etag,
+				});
+			} catch (error) {
+				if (error instanceof WebDAVPreconditionFailedError) {
+					this.dirtyWhileReconciling = true;
+					await setDictionarySyncMeta({
+						lastError:
+							'Remote dictionary changed on another device (precondition failed); retrying',
+						lastDirection: 'none',
+						recovery: null,
+						lastRemoteEtag: null,
+					});
+					return;
+				}
+				const message =
+					error instanceof Error
+						? error.message
+						: 'WebDAV dictionary PUT failed';
+				await setDictionarySyncMeta({
+					lastError: message,
+					lastDirection: 'none',
+					recovery: null,
+				});
+				return;
+			}
+		} else if (mergeResult.localChanged) {
+			this.dictionaryChainTransferDirection = 'pull';
+			await setDictionarySyncMeta({
+				lastLocalWriteAt: remote.updatedAt,
+				lastRemoteUpdatedAt: remote.updatedAt,
+				lastSyncAt: Date.now(),
+				lastError: null,
+				lastDirection: 'pull',
+				recovery: null,
+				...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
+			});
+		} else {
 			await setDictionarySyncMeta({
 				lastRemoteUpdatedAt: remote.updatedAt,
 				lastSyncAt: Date.now(),
@@ -989,65 +1087,6 @@ export class WebDAVSyncManager {
 				lastDirection: this.dictionaryDirectionForSuccessfulNoop(meta),
 				...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
 			});
-			return;
-		}
-
-		if (action === 'skipPushOlderExtension') {
-			await setDictionarySyncMeta({
-				lastRemoteUpdatedAt: remote.updatedAt,
-				lastError: `Remote dictionary was written by a newer extension (${remote.extensionVersion}); upgrade this install to sync.`,
-				lastDirection: 'none',
-				recovery: null,
-				...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
-			});
-			return;
-		}
-
-		if (action === 'skipIncompatibleRemote') {
-			await setDictionarySyncMeta({
-				lastRemoteUpdatedAt: remote.updatedAt,
-				lastError:
-					'Remote dictionary is incompatible with this extension version',
-				lastDirection: 'none',
-				recovery: null,
-				...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
-			});
-			return;
-		}
-
-		if (action === 'pull') {
-			try {
-				await this.applyRemoteDictionary(remote.entries);
-				this.dictionaryChainTransferDirection = 'pull';
-				await setDictionarySyncMeta({
-					lastLocalWriteAt: remote.updatedAt,
-					lastRemoteUpdatedAt: remote.updatedAt,
-					lastSyncAt: Date.now(),
-					lastError: null,
-					lastDirection: 'pull',
-					recovery: null,
-					...(getResult.etag != null ? { lastRemoteEtag: getResult.etag } : {}),
-				});
-			} catch (error) {
-				const message =
-					error instanceof Error
-						? error.message
-						: 'Failed to apply remote dictionary';
-				await setDictionarySyncMeta({
-					lastError: message,
-					lastDirection: 'none',
-					recovery: null,
-				});
-			}
-			return;
-		}
-
-		if (action === 'push') {
-			await this.pushDictionaryUpdate(
-				client,
-				localExt,
-				getResult.etag ?? meta.lastRemoteEtag,
-			);
 		}
 	}
 
@@ -1058,11 +1097,12 @@ export class WebDAVSyncManager {
 		try {
 			const meta = await getDictionarySyncMeta();
 			const updatedAt = meta.lastLocalWriteAt || Date.now();
-			const entries = await this.loadDictionaryEntriesForPush();
+			const entries = await this.loadDictionaryEnvelopeEntriesForPush();
 			const body = serializeDictionaryEnvelope(entries, updatedAt, localExt);
 			const putResult = await client.put(body, { createOnly: true });
 			this.dictionaryChainTransferDirection = 'push';
 			await setDictionarySyncMeta({
+				lastLocalWriteAt: updatedAt,
 				lastRemoteUpdatedAt: updatedAt,
 				lastSyncAt: Date.now(),
 				lastError: null,
@@ -1092,48 +1132,27 @@ export class WebDAVSyncManager {
 		}
 	}
 
-	private async pushDictionaryUpdate(
-		client: WebDAVClientLike,
-		localExt: string,
-		etag: string | null,
-	): Promise<void> {
-		try {
-			const meta = await getDictionarySyncMeta();
-			const updatedAt = meta.lastLocalWriteAt || Date.now();
-			const entries = await this.loadDictionaryEntriesForPush();
-			const body = serializeDictionaryEnvelope(entries, updatedAt, localExt);
-			const putResult = await client.put(body, {
-				...(etag != null && etag !== '' ? { ifMatch: etag } : {}),
+	private async loadDictionaryEnvelopeEntriesForPush(): Promise<
+		DictionaryEnvelopeEntry[]
+	> {
+		const active = await this.loadDictionaryEntriesForPush();
+		const tombstones = await getDictionaryTombstones();
+		const now = Date.now();
+		const tombstoneList: DictionaryEnvelopeEntry[] = Object.values(tombstones)
+			.filter((t) => now - t.deletedAt <= DEFAULT_TOMBSTONE_TTL_MS)
+			.map((t) => {
+				const entry: DictionaryEnvelopeEntry = {
+					timestamp: t.timestamp,
+					translation: t.translation,
+					deletedAt: t.deletedAt,
+				};
+				if (t.translator !== undefined) {
+					entry.translator = t.translator;
+				}
+				return entry;
 			});
-			this.dictionaryChainTransferDirection = 'push';
-			await setDictionarySyncMeta({
-				lastRemoteUpdatedAt: updatedAt,
-				lastSyncAt: Date.now(),
-				lastError: null,
-				lastDirection: 'push',
-				recovery: null,
-				lastRemoteEtag: putResult.etag ?? etag,
-			});
-		} catch (error) {
-			if (error instanceof WebDAVPreconditionFailedError) {
-				this.dirtyWhileReconciling = true;
-				await setDictionarySyncMeta({
-					lastError:
-						'Remote dictionary changed on another device (precondition failed); retrying',
-					lastDirection: 'none',
-					recovery: null,
-					lastRemoteEtag: null,
-				});
-				return;
-			}
-			const message =
-				error instanceof Error ? error.message : 'WebDAV dictionary PUT failed';
-			await setDictionarySyncMeta({
-				lastError: message,
-				lastDirection: 'none',
-				recovery: null,
-			});
-		}
+
+		return [...active, ...tombstoneList].sort((a, b) => a.timestamp - b.timestamp);
 	}
 
 	private async loadDictionaryEntriesForPush(): Promise<ITranslationEntry[]> {

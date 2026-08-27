@@ -16,7 +16,10 @@ import { WebDAVPreconditionFailedError } from '../../../lib/webdav/WebDAVClient'
 import { AppConfigType } from '../../../types/runtime';
 import { ConfigStorage, ObservableAsyncStorage } from '../../ConfigStorage/ConfigStorage';
 
-import { serializeDictionaryEnvelope } from '../../../lib/webdav/dictionaryEnvelope';
+import {
+	DictionaryEnvelopeEntry,
+	serializeDictionaryEnvelope,
+} from '../../../lib/webdav/dictionaryEnvelope';
 import * as translationsStore from '../../../requests/backend/translations/data';
 
 import {
@@ -33,6 +36,11 @@ import {
 	setDictionarySyncMeta,
 } from './dictionarySyncMeta';
 import {
+	flushDictionaryTombstonesWrites,
+	getDictionaryTombstones,
+	recordDictionaryTombstone,
+} from './dictionaryTombstones';
+import {
 	CONFIG_SYNC_META_KEY,
 	defaultConfigSyncMeta,
 	flushConfigSyncMetaWrites,
@@ -47,15 +55,7 @@ type MockClient = WebDAVClientLike & {
 };
 
 const makeDictionaryEnvelope = (
-	entries: Array<{
-		timestamp: number;
-		translation: {
-			from: string;
-			to: string;
-			originalText: string;
-			translatedText: string;
-		};
-	}> = [],
+	entries: DictionaryEnvelopeEntry[] = [],
 	updatedAt = 1000,
 	extensionVersion = '7.0.12',
 ): string => serializeDictionaryEnvelope(entries, updatedAt, extensionVersion);
@@ -86,7 +86,11 @@ const ensureAlarmsMock = () => {
 		}
 	).alarms;
 
-	if (alarms?.create && alarms?.clear) {
+	if (
+		alarms &&
+		typeof alarms.create === 'function' &&
+		typeof alarms.clear === 'function'
+	) {
 		return alarms;
 	}
 
@@ -151,9 +155,11 @@ describe('WebDAVSyncManager', () => {
 		// again so a late write cannot repopulate cleared keys.
 		await flushConfigSyncMetaWrites();
 		await flushDictionarySyncMetaWrites();
+		await flushDictionaryTombstonesWrites();
 		await clearAllMocks();
 		await flushConfigSyncMetaWrites();
 		await flushDictionarySyncMetaWrites();
+		await flushDictionaryTombstonesWrites();
 		await clearAllMocks();
 		ensureAlarmsMock();
 		translationsStore.closeDB();
@@ -190,6 +196,7 @@ describe('WebDAVSyncManager', () => {
 		// mutates shared browser.storage (delayed mock can reorder otherwise).
 		await flushConfigSyncMetaWrites();
 		await flushDictionarySyncMetaWrites();
+		await flushDictionaryTombstonesWrites();
 		vi.restoreAllMocks();
 		translationsStore.closeDB();
 	});
@@ -399,7 +406,7 @@ describe('WebDAVSyncManager', () => {
 		const remote = configuredConfig();
 		remote.language = 'en';
 
-		let releaseGet: (() => void) | null = null;
+		let releaseGet: (() => void) | undefined;
 		const getGate = new Promise<void>((resolve) => {
 			releaseGet = resolve;
 		});
@@ -441,7 +448,7 @@ describe('WebDAVSyncManager', () => {
 		// Concurrent reconcile should mark dirty and wait
 		const second = manager.reconcile('localWrite');
 
-		releaseGet?.();
+		if (releaseGet) releaseGet();
 		await Promise.all([first, second]);
 
 		// Dirty re-run should push the later language
@@ -842,17 +849,7 @@ describe('WebDAVSyncManager', () => {
 		expect(status.lastSyncAt).toBeNull();
 	});
 
-	test('dictionary remote newer replaces local IndexedDB entries', async () => {
-		await translationsStore.addEntry({
-			timestamp: 1,
-			translation: {
-				from: 'en',
-				to: 'de',
-				originalText: 'local-only',
-				translatedText: 'lokal',
-			},
-		});
-
+	test('dictionary remote additions pull into local IndexedDB when local is empty', async () => {
 		// Config equal-clocks so only dictionary transfer is asserted
 		await setConfigSyncMeta({
 			...defaultConfigSyncMeta(),
@@ -871,7 +868,7 @@ describe('WebDAVSyncManager', () => {
 			lastLocalWriteAt: 1000,
 			lastRemoteUpdatedAt: 1000,
 		});
-		const remoteEntries = [
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
 			{
 				timestamp: 9,
 				translation: {
@@ -901,6 +898,77 @@ describe('WebDAVSyncManager', () => {
 		expect(dictMeta.lastDirection).toBe('pull');
 		expect(dictMeta.lastLocalWriteAt).toBe(5000);
 		expect(dictMeta.lastRemoteEtag).toBe('"dict-new"');
+	});
+
+	test('dictionary independent additions on both devices merge without data loss', async () => {
+		// Local has "local-only"
+		await translationsStore.addEntry({
+			timestamp: 1000,
+			translation: {
+				from: 'en',
+				to: 'de',
+				originalText: 'local-only',
+				translatedText: 'lokal',
+			},
+		});
+
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), 1000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: 1000,
+			lastRemoteUpdatedAt: 1000,
+		});
+		// Remote has "remote-word"
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
+			{
+				timestamp: 2000,
+				translation: {
+					from: 'en',
+					to: 'zh',
+					originalText: 'remote-word',
+					translatedText: '远程词',
+				},
+			},
+		];
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeDictionaryEnvelope(remoteEntries, 2000),
+			etag: '"dict-remote"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		// Local IDB should now contain BOTH words
+		const local = await translationsStore.getEntries(undefined, undefined, {
+			order: 'asc',
+		});
+		expect(local.map(({ data }) => data.translation.originalText)).toEqual([
+			'local-only',
+			'remote-word',
+		]);
+
+		// Remote snapshot should be updated to contain BOTH words
+		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
+		const putBody = dictionaryClient.put.mock.calls[0]?.[0] as string;
+		const parsed = JSON.parse(putBody) as { entries: DictionaryEnvelopeEntry[] };
+		expect(parsed.entries.map((e) => e.translation.originalText)).toEqual([
+			'local-only',
+			'remote-word',
+		]);
+
+		const dictMeta = await getDictionarySyncMeta();
+		expect(dictMeta.lastDirection).toBe('push');
 	});
 
 	test('dictionary local newer pushes snapshot JSON without IDB keys', async () => {
@@ -958,6 +1026,124 @@ describe('WebDAVSyncManager', () => {
 
 		const dictMeta = await getDictionarySyncMeta();
 		expect(dictMeta.lastDirection).toBe('push');
+	});
+
+	test('dictionary remote tombstone propagates deletion to local IndexedDB and records local tombstone', async () => {
+		const now = Date.now();
+		const wordToDelete = {
+			from: 'en',
+			to: 'zh',
+			originalText: 'delete-me',
+			translatedText: '删除我',
+		};
+
+		await translationsStore.addEntry({
+			timestamp: now - 5000,
+			translation: wordToDelete,
+		});
+
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: now - 5000,
+			lastRemoteUpdatedAt: now - 5000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), now - 5000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: now - 5000,
+			lastRemoteUpdatedAt: now - 5000,
+		});
+
+		// Remote has tombstone for wordToDelete with deletedAt > (now - 5000)
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
+			{
+				timestamp: now - 5000,
+				translation: wordToDelete,
+				deletedAt: now - 1000,
+			},
+		];
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeDictionaryEnvelope(remoteEntries, now - 1000),
+			etag: '"dict-tombstone"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		// Local IndexedDB should now be empty (entry deleted)
+		const local = await translationsStore.getEntries();
+		expect(local).toHaveLength(0);
+
+		// Local tombstones should contain the tombstone from remote
+		const tombstones = await getDictionaryTombstones();
+		expect(tombstones['en\0zh\0delete-me\0删除我']).toBeDefined();
+		expect(tombstones['en\0zh\0delete-me\0删除我']?.deletedAt).toBe(now - 1000);
+
+		const dictMeta = await getDictionarySyncMeta();
+		expect(dictMeta.lastDirection).toBe('pull');
+	});
+
+	test('dictionary local tombstone pushes to remote and preserves tombstone on remote', async () => {
+		const now = Date.now();
+		const word = {
+			from: 'en',
+			to: 'zh',
+			originalText: 'deleted-locally',
+			translatedText: '本地已删',
+		};
+
+		// Local has a tombstone
+		await recordDictionaryTombstone({
+			translation: word,
+			timestamp: now - 5000,
+			deletedAt: now - 1000,
+		});
+
+		await setConfigSyncMeta({
+			...defaultConfigSyncMeta(),
+			lastLocalWriteAt: now - 5000,
+			lastRemoteUpdatedAt: now - 5000,
+		});
+		mockClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeEnvelope(configuredConfig(), now - 5000),
+			etag: '"cfg"',
+		});
+
+		await setDictionarySyncMeta({
+			...defaultDictionarySyncMeta(),
+			lastLocalWriteAt: now - 1000,
+			lastRemoteUpdatedAt: now - 5000,
+		});
+
+		// Remote still had active word from timestamp (now - 5000)
+		const remoteEntries: DictionaryEnvelopeEntry[] = [
+			{
+				timestamp: now - 5000,
+				translation: word,
+			},
+		];
+		dictionaryClient.get.mockResolvedValue({
+			status: 200,
+			bodyText: makeDictionaryEnvelope(remoteEntries, now - 5000),
+			etag: '"dict-old"',
+		});
+
+		const manager = createManager();
+		await manager.reconcile('manual');
+
+		// Remote should be updated with the tombstone
+		expect(dictionaryClient.put).toHaveBeenCalledTimes(1);
+		const body = dictionaryClient.put.mock.calls[0]?.[0] as string;
+		const parsed = JSON.parse(body) as { entries: DictionaryEnvelopeEntry[] };
+		expect(parsed.entries).toHaveLength(1);
+		expect(parsed.entries[0]?.deletedAt).toBe(now - 1000);
 	});
 
 	test('onLocalDictionaryWrite bumps meta and schedules push when enabled', async () => {
