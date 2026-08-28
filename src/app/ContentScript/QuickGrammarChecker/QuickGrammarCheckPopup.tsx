@@ -7,6 +7,7 @@ import { cn } from '@bem-react/classname';
 import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
 import { Loader } from '../../../components/primitives/Loader/Loader';
 import { getMessage } from '../../../lib/language';
+import { replaceLatexArrows } from '../../../lib/simpleMarkdown/parseSimpleMarkdown';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
@@ -42,7 +43,8 @@ const isTriggerHotkey = (evt: React.KeyboardEvent | KeyboardEvent) =>
 	!evt.repeat;
 
 export const extractCorrectedText = (markdown: string): string => {
-	const trimmed = markdown.trim();
+	const normalized = replaceLatexArrows(markdown);
+	const trimmed = normalized.trim();
 	const match =
 		/\*\*Corrected text:\*\*\s*\n([\s\S]*?)(?=\n\s*\*\*Corrections:\*\*|$)/i.exec(
 			trimmed,

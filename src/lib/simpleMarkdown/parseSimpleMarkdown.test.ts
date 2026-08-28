@@ -1,6 +1,34 @@
 import { describe, expect, test } from 'vitest';
 
-import { parseInlineMarkdown, parseSimpleMarkdown } from './parseSimpleMarkdown';
+import {
+	parseInlineMarkdown,
+	parseSimpleMarkdown,
+	replaceLatexArrows,
+} from './parseSimpleMarkdown';
+
+describe('replaceLatexArrows', () => {
+	test('replaces LaTeX right arrows with unicode arrow', () => {
+		expect(replaceLatexArrows('A $\\rightarrow$ B')).toBe('A → B');
+		expect(replaceLatexArrows('A \\rightarrow B')).toBe('A → B');
+		expect(replaceLatexArrows('A $\\longrightarrow$ B')).toBe('A → B');
+		expect(replaceLatexArrows('A $\\to$ B')).toBe('A → B');
+		expect(replaceLatexArrows('A \\to B')).toBe('A → B');
+	});
+
+	test('replaces LaTeX left, left-right, and double arrows', () => {
+		expect(replaceLatexArrows('A $\\leftarrow$ B')).toBe('A ← B');
+		expect(replaceLatexArrows('A $\\leftrightarrow$ B')).toBe('A ↔ B');
+		expect(replaceLatexArrows('A $\\Rightarrow$ B')).toBe('A ⇒ B');
+		expect(replaceLatexArrows('A $\\Leftarrow$ B')).toBe('A ⇐ B');
+		expect(replaceLatexArrows('A $\\Leftrightarrow$ B')).toBe('A ⇔ B');
+		expect(replaceLatexArrows('A $\\implies$ B')).toBe('A ⇒ B');
+		expect(replaceLatexArrows('A $\\iff$ B')).toBe('A ⇔ B');
+	});
+
+	test('does not misidentify normal words starting with to', () => {
+		expect(replaceLatexArrows('welcome to the team')).toBe('welcome to the team');
+	});
+});
 
 describe('parseInlineMarkdown', () => {
 	test('returns plain text when there is no markup', () => {

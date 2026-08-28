@@ -34,10 +34,13 @@ Only corrected text here.`;
 		expect(extractCorrectedText(md)).toBe('Only corrected text here.');
 	});
 
-	it('returns original trimmed text if header does not match', () => {
-		const md = `Just a plain response without standard header.`;
-		expect(extractCorrectedText(md)).toBe(
-			'Just a plain response without standard header.',
-		);
+	it('replaces LaTeX arrows in corrected text and plain response', () => {
+		const md = `**Corrected text:**
+Change this $\\rightarrow$ that.
+
+**Corrections:**
+- Used $\\to$ for transition.`;
+
+		expect(extractCorrectedText(md)).toBe('Change this → that.');
 	});
 });

@@ -17,6 +17,23 @@ export type SimpleMarkdownBlock =
 /** Line starts with `*` or `-` plus whitespace, then content. */
 const LIST_LINE_RE = /^\s*([-*])\s+(.*)$/;
 
+/**
+ * Replaces common LaTeX arrow notations (with or without enclosing `$` signs)
+ * with their standard Unicode arrow symbols.
+ */
+export const replaceLatexArrows = (text: string): string => {
+	return text
+		.replace(/(?:\$?\\(?:rightarrow|longrightarrow|to)\$?(?![a-zA-Z]))/g, '→')
+		.replace(/(?:\$?\\(?:leftarrow|longleftarrow)\$?(?![a-zA-Z]))/g, '←')
+		.replace(/(?:\$?\\(?:leftrightarrow|longleftrightarrow)\$?(?![a-zA-Z]))/g, '↔')
+		.replace(/(?:\$?\\(?:Rightarrow|Longrightarrow|implies)\$?(?![a-zA-Z]))/g, '⇒')
+		.replace(/(?:\$?\\(?:Leftarrow|Longleftarrow)\$?(?![a-zA-Z]))/g, '⇐')
+		.replace(
+			/(?:\$?\\(?:Leftrightarrow|Longleftrightarrow|iff)\$?(?![a-zA-Z]))/g,
+			'⇔',
+		);
+};
+
 /** Non-greedy bold spans. Unclosed markers stay plain text. */
 const BOLD_RE = /\*\*(.+?)\*\*/g;
 
@@ -78,7 +95,8 @@ export const parseInlineMarkdown = (text: string): InlinePart[] => {
 };
 
 export const parseSimpleMarkdown = (text: string): SimpleMarkdownBlock[] => {
-	const lines = text.split('\n');
+	const normalizedText = replaceLatexArrows(text);
+	const lines = normalizedText.split('\n');
 	const blocks: SimpleMarkdownBlock[] = [];
 
 	for (const line of lines) {
