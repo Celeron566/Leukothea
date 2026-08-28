@@ -1,0 +1,162 @@
+.QuickGrammarCheckPopup {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	font-family: var(--typography-font-family, system-ui, sans-serif);
+}
+
+.QuickGrammarCheckPopup-Overlay {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgb(0 0 0 / 28%);
+	pointer-events: all;
+	box-sizing: border-box;
+}
+
+.QuickGrammarCheckPopup-Card {
+	width: min(580px, 100%);
+	max-height: min(76vh, 680px);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	background: var(--text-translator-popup-fill-color, #fff);
+	border: 1px solid var(--text-translator-popup-border-color, rgb(0 0 0 / 10%));
+	border-radius: 14px;
+	box-shadow: 0 12px 40px rgb(0 0 0 / 20%);
+	color: var(--color-typo-primary, #1a1a1a);
+	box-sizing: border-box;
+	overflow: hidden;
+	text-align: initial;
+	font-weight: normal;
+}
+
+.QuickGrammarCheckPopup-Header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+}
+
+.QuickGrammarCheckPopup-TitleText {
+	font-size: 14px;
+	font-weight: 600;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
+.QuickGrammarCheckPopup-Actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+}
+
+.QuickGrammarCheckPopup-Textarea {
+	width: 100%;
+	min-height: 72px;
+	max-height: 160px;
+	resize: vertical;
+	padding: 10px 12px;
+	font-size: 14px;
+	line-height: 1.45;
+	font-family: inherit;
+	color: var(--textarea-view-default-typo-color-base, var(--color-typo-primary));
+	background: var(--textarea-view-default-fill-color-base);
+	border: 1px solid var(--textarea-view-default-border-color-base, rgb(0 0 0 / 14%));
+	border-radius: 10px;
+	outline: none;
+	box-sizing: border-box;
+}
+
+.QuickGrammarCheckPopup-Textarea::placeholder {
+	color: var(--color-typo-ghost);
+	opacity: 1;
+}
+
+.QuickGrammarCheckPopup-Textarea:hover {
+	border-color: var(--textarea-view-default-border-color-hover);
+}
+
+.QuickGrammarCheckPopup-Textarea:focus {
+	border-color: var(--textarea-view-default-border-color-focus);
+	box-shadow: 0 0 0 2px var(--color-fill-color-selection, rgb(0 102 255 / 14%));
+}
+
+.QuickGrammarCheckPopup-Result {
+	min-height: 80px;
+	max-height: 260px;
+	overflow-y: auto;
+	padding: 10px 12px;
+	background: var(--translation-card-text-container-fill-color, rgb(0 0 0 / 3.5%));
+	border: 1px solid var(--translation-card-border-color, rgb(0 0 0 / 6%));
+	border-radius: 10px;
+	box-sizing: border-box;
+	color: var(--color-typo-primary);
+	scrollbar-width: thin;
+	scrollbar-color: var(--text-translator-popup-scrollbar-thumb, rgb(0 0 0 / 18%))
+		var(--text-translator-popup-scrollbar-track, transparent);
+}
+
+.QuickGrammarCheckPopup-ResultText {
+	font-size: 14px;
+	line-height: 1.45;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.QuickGrammarCheckPopup-Placeholder {
+	font-size: 13px;
+	color: var(--color-typo-secondary, rgb(0 0 0 / 52%));
+}
+
+.QuickGrammarCheckPopup-ErrorWrap {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.QuickGrammarCheckPopup-Error {
+	font-size: 13px;
+	color: var(--color-typo-error, #d32f2f);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.QuickGrammarCheckPopup-Footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.QuickGrammarCheckPopup-Hint {
+	font-size: 11px;
+	color: var(--color-typo-secondary, rgb(0 0 0 / 52%));
+	min-width: 0;
+}
+
+.QuickGrammarCheckPopup-Provider {
+	font-size: 11px;
+	color: var(--color-typo-secondary, rgb(0 0 0 / 52%));
+	margin-left: auto;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.QuickGrammarCheckPopup-Loader {
+	padding: 8px 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.QuickGrammarCheckPopup-Loader > svg {
+	width: 3rem;
+	height: auto;
+}

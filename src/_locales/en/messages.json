@@ -885,5 +885,23 @@
 	},
 	"quickInput_footerHint": {
 		"message": "Alt+Q swap · Esc or click outside to close"
+	},
+	"quickGrammarCheck_title": {
+		"message": "Quick grammar check"
+	},
+	"quickGrammarCheck_placeholder": {
+		"message": "Type or paste text to check grammar…"
+	},
+	"quickGrammarCheck_resultPlaceholder": {
+		"message": "Grammar check and corrections will appear here"
+	},
+	"quickGrammarCheck_footerHint": {
+		"message": "Esc or click outside to close"
+	},
+	"quickGrammarCheck_copy": {
+		"message": "Copy"
+	},
+	"quickGrammarCheck_copied": {
+		"message": "Copied!"
 	}
 }

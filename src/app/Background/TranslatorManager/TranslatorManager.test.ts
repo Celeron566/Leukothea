@@ -46,6 +46,8 @@ const defaultConfig = {
 		apiKey: 'public',
 		apiUrl: 'https://opencode.ai/zen/v1/chat/completions',
 		model: 'big-pickle',
+		prompt: '',
+		includePageTitle: false,
 	},
 };
 

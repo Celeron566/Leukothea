@@ -3,6 +3,7 @@ import { combine, createEffect, createEvent, createStore, sample, Store } from '
 import { getPageLanguage } from '../../lib/browser';
 import { AppConfigType } from '../../types/runtime';
 
+import { QuickGrammarCheckManager } from './QuickGrammarChecker/QuickGrammarCheckManager';
 import { QuickInputManager } from './QuickInputTranslator/QuickInputManager';
 import { SelectTranslatorController } from './SelectTranslator/SelectTranslatorController';
 import { SelectTranslatorManager } from './SelectTranslator/SelectTranslatorManager';
@@ -54,6 +55,7 @@ export class PageTranslationContext {
 	};
 
 	private quickInputManager: QuickInputManager | null = null;
+	private quickGrammarCheckManager: QuickGrammarCheckManager | null = null;
 
 	public getTextTranslator() {
 		return this.controllers.selectTranslator;
@@ -93,6 +95,15 @@ export class PageTranslationContext {
 		}));
 		this.quickInputManager = new QuickInputManager($quickInputState);
 		this.quickInputManager.start();
+
+		// Quick grammar check dialog (Alt+C)
+		const $quickGrammarCheckState = this.$config.map((config) => ({
+			themeMode: config.themeMode,
+		}));
+		this.quickGrammarCheckManager = new QuickGrammarCheckManager(
+			$quickGrammarCheckState,
+		);
+		this.quickGrammarCheckManager.start();
 
 		// Detect page language for selection translator fallbacks
 		const $docReadyState = createStore(document.readyState);

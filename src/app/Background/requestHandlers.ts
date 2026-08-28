@@ -1,4 +1,5 @@
 // Request handlers
+import { checkGrammarFactory } from '../../requests/backend/checkGrammar';
 import { clearCacheFactory } from '../../requests/backend/clearCache';
 import { getConfigFactory } from '../../requests/backend/getConfig';
 import { getTranslatorFeaturesFactory } from '../../requests/backend/getTranslatorFeatures';
@@ -32,6 +33,7 @@ import { updateConfigFactory } from '../../requests/backend/updateConfig';
 
 export const requestHandlers = [
 	translateFactory,
+	checkGrammarFactory,
 	suggestLanguageFactory,
 	getTranslatorFeaturesFactory,
 	getUserLanguagePreferencesFactory,

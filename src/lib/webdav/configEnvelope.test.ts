@@ -33,11 +33,7 @@ describe('configEnvelope', () => {
 	});
 
 	test('parse accepts legacy config missing syncSecrets (defaults false)', () => {
-		const config = JSON.parse(
-			JSON.stringify(defaultConfig),
-		) as typeof defaultConfig & {
-			sync: { webdav: Record<string, unknown> };
-		};
+		const config = JSON.parse(JSON.stringify(defaultConfig)) as any;
 		delete config.sync.webdav.syncSecrets;
 		const text = JSON.stringify({
 			version: 1,

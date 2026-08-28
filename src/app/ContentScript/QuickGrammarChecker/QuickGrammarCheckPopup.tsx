@@ -1,0 +1,306 @@
+import '../../../themes/presets/dark/desktop';
+import '../../../themes/presets/default/desktop';
+
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@bem-react/classname';
+
+import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
+import { Loader } from '../../../components/primitives/Loader/Loader';
+import { getMessage } from '../../../lib/language';
+import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
+import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
+import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
+import { checkGrammar } from '../../../requests/backend/checkGrammar';
+import { getConfig } from '../../../requests/backend/getConfig';
+import { getAvailableTranslators } from '../../../requests/backend/translators/getAvailableTranslators';
+
+import './QuickGrammarCheckPopup.css';
+
+const cnTheme = cn('Theme');
+const cnQuickGrammarCheckPopup = cn('QuickGrammarCheckPopup');
+
+export interface QuickGrammarCheckPopupProps {
+	initialText?: string;
+	themeMode: ThemeMode;
+	closeHandler: () => void;
+	zIndex?: number;
+}
+
+const formatError = (reason: unknown): string => {
+	if (typeof reason === 'string' && reason.trim().length > 0) return reason;
+	if (reason instanceof Error && reason.message.trim().length > 0)
+		return reason.message;
+	return getMessage('message_unknownError');
+};
+
+const isTriggerHotkey = (evt: React.KeyboardEvent | KeyboardEvent) =>
+	evt.code === 'KeyC' &&
+	evt.altKey &&
+	!evt.ctrlKey &&
+	!evt.shiftKey &&
+	!evt.metaKey &&
+	!evt.repeat;
+
+export const extractCorrectedText = (markdown: string): string => {
+	const trimmed = markdown.trim();
+	const match =
+		/\*\*Corrected text:\*\*\s*\n([\s\S]*?)(?=\n\s*\*\*Corrections:\*\*|$)/i.exec(
+			trimmed,
+		);
+	if (match && match[1]) {
+		const extracted = match[1].trim();
+		if (extracted.length > 0) return extracted;
+	}
+	return trimmed;
+};
+
+export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
+	initialText = '',
+	themeMode,
+	closeHandler,
+	zIndex = 2147483647,
+}) => {
+	const theme = useMemo(() => getThemeByMode(themeMode), [themeMode]);
+	const [input, setInput] = useState(initialText);
+	const [result, setResult] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [isLoading, setIsLoading] = useState(false);
+	const [copied, setCopied] = useState(false);
+	const [providerName, setProviderName] = useState<string | null>(null);
+
+	const inputRef = useRef<HTMLTextAreaElement>(null);
+	const checkContext = useRef(Symbol('ctx'));
+	const timerRef = useRef<number | null>(null);
+	const copiedTimerRef = useRef<number | null>(null);
+
+	useEffect(() => {
+		inputRef.current?.focus();
+	}, []);
+
+	useEffect(() => {
+		let cancelled = false;
+		Promise.all([getConfig(), getAvailableTranslators()])
+			.then(([config, translators]) => {
+				if (cancelled) return;
+				setProviderName(getTranslatorProviderName(config, translators));
+			})
+			.catch(() => {
+				// ignore
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	useEffect(() => {
+		const onKey = (evt: KeyboardEvent) => {
+			if (evt.key === 'Escape') {
+				evt.stopPropagation();
+				closeHandler();
+			}
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	}, [closeHandler]);
+
+	// Cancel Alt+C on the focused control so "ç" (on macOS/Linux) or "C" is not typed into the textarea.
+	const handleHotkeys = useCallback((evt: React.KeyboardEvent) => {
+		if (!isTriggerHotkey(evt)) return;
+		evt.preventDefault();
+		evt.stopPropagation();
+	}, []);
+
+	useEffect(() => {
+		const el = inputRef.current;
+		if (el === null) return;
+		const onKeyDown = (evt: KeyboardEvent) => {
+			if (!isTriggerHotkey(evt)) return;
+			evt.preventDefault();
+			evt.stopPropagation();
+		};
+		el.addEventListener('keydown', onKeyDown);
+		return () => el.removeEventListener('keydown', onKeyDown);
+	}, []);
+
+	useEffect(() => {
+		return () => {
+			if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+			if (copiedTimerRef.current !== null)
+				window.clearTimeout(copiedTimerRef.current);
+		};
+	}, []);
+
+	const doCheck = useCallback((text: string) => {
+		const trimmed = text.trim();
+		if (trimmed.length === 0) {
+			setResult(null);
+			setError(null);
+			setIsLoading(false);
+			return;
+		}
+
+		const ctx = (checkContext.current = Symbol('ctx'));
+		setIsLoading(true);
+		setError(null);
+		setResult(null);
+
+		checkGrammar(trimmed)
+			.then((res) => {
+				if (ctx !== checkContext.current) return;
+				if (typeof res !== 'string')
+					throw new Error(getMessage('message_unknownError'));
+				setResult(res);
+				setError(null);
+			})
+			.catch((reason) => {
+				if (ctx !== checkContext.current) return;
+				setResult(null);
+				setError(formatError(reason));
+			})
+			.finally(() => {
+				if (ctx !== checkContext.current) return;
+				setIsLoading(false);
+			});
+	}, []);
+
+	// Run initial check if initial text was passed
+	const initialCheckedRef = useRef(false);
+	useEffect(() => {
+		if (initialCheckedRef.current) return;
+		initialCheckedRef.current = true;
+		if (initialText.trim().length > 0) {
+			doCheck(initialText);
+		}
+	}, [doCheck, initialText]);
+
+	const onChange = useCallback(
+		(value: string) => {
+			setInput(value);
+			if (timerRef.current !== null) {
+				window.clearTimeout(timerRef.current);
+				timerRef.current = null;
+			}
+			if (value.trim().length === 0) {
+				checkContext.current = Symbol('ctx');
+				setIsLoading(false);
+				setResult(null);
+				setError(null);
+				return;
+			}
+			timerRef.current = window.setTimeout(() => doCheck(value), 600);
+		},
+		[doCheck],
+	);
+
+	const handleRetry = useCallback(() => {
+		doCheck(input);
+	}, [doCheck, input]);
+
+	const handleCopy = useCallback(() => {
+		if (result === null) return;
+		const textToCopy = extractCorrectedText(result);
+		navigator.clipboard.writeText(textToCopy).then(() => {
+			setCopied(true);
+			if (copiedTimerRef.current !== null) {
+				window.clearTimeout(copiedTimerRef.current);
+			}
+			copiedTimerRef.current = window.setTimeout(() => {
+				setCopied(false);
+				copiedTimerRef.current = null;
+			}, 1500);
+		});
+	}, [result]);
+
+	return (
+		<div
+			className={cnQuickGrammarCheckPopup({}, [cnTheme(theme)])}
+			style={{ zIndex }}
+		>
+			<div
+				className={cnQuickGrammarCheckPopup('Overlay')}
+				onClick={(evt) => {
+					if (evt.target === evt.currentTarget) closeHandler();
+				}}
+			>
+				<div
+					className={cnQuickGrammarCheckPopup('Card')}
+					role="dialog"
+					aria-modal="true"
+					onClick={(evt) => evt.stopPropagation()}
+					onKeyDown={handleHotkeys}
+				>
+					<div className={cnQuickGrammarCheckPopup('Header')}>
+						<span className={cnQuickGrammarCheckPopup('TitleText')}>
+							{getMessage('quickGrammarCheck_title')}
+						</span>
+						<div className={cnQuickGrammarCheckPopup('Actions')}>
+							{result !== null && !isLoading && error === null && (
+								<Button
+									view={copied ? 'pseudo' : 'action'}
+									size="s"
+									onPress={handleCopy}
+								>
+									{copied
+										? getMessage('quickGrammarCheck_copied')
+										: getMessage('quickGrammarCheck_copy')}
+								</Button>
+							)}
+						</div>
+					</div>
+
+					<textarea
+						ref={inputRef}
+						className={cnQuickGrammarCheckPopup('Textarea')}
+						placeholder={getMessage('quickGrammarCheck_placeholder')}
+						value={input}
+						onChange={(e) => onChange(e.target.value)}
+						rows={3}
+						spellCheck={false}
+					/>
+
+					<div className={cnQuickGrammarCheckPopup('Result')}>
+						{isLoading ? (
+							<Loader className={cnQuickGrammarCheckPopup('Loader')} />
+						) : error !== null ? (
+							<div className={cnQuickGrammarCheckPopup('ErrorWrap')}>
+								<div className={cnQuickGrammarCheckPopup('Error')}>
+									{error}
+								</div>
+								<Button view="action" size="s" onPress={handleRetry}>
+									{getMessage('common_retry')}
+								</Button>
+							</div>
+						) : result !== null ? (
+							<div className={cnQuickGrammarCheckPopup('ResultText')}>
+								<SimpleMarkdown text={result} />
+							</div>
+						) : (
+							<div className={cnQuickGrammarCheckPopup('Placeholder')}>
+								{getMessage('quickGrammarCheck_resultPlaceholder')}
+							</div>
+						)}
+					</div>
+
+					<div className={cnQuickGrammarCheckPopup('Footer')}>
+						<span className={cnQuickGrammarCheckPopup('Hint')}>
+							{getMessage('quickGrammarCheck_footerHint')}
+						</span>
+						{providerName &&
+							result !== null &&
+							!isLoading &&
+							error === null && (
+								<span
+									className={cnQuickGrammarCheckPopup('Provider')}
+									title={providerName}
+								>
+									{getMessage('inlineTranslator_translatedBy', [
+										providerName,
+									])}
+								</span>
+							)}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+};
