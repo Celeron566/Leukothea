@@ -107,6 +107,11 @@
 	line-height: 1.45;
 }
 
+/* Whitespace is owned by SimpleMarkdown (paragraphs / list items / <br>) */
+.TranslationCard-Text_markdown {
+	white-space: normal;
+}
+
 .TranslationCard-Highlight {
 	background-color: color-mix(in srgb, var(--color-project, #3b82f6) 28%, transparent);
 	color: inherit;

@@ -23,6 +23,7 @@ export default tseslint.config(
 	tseslint.configs.recommendedTypeChecked,
 	globalIgnores([
 		'**/*.test.ts',
+		'**/*.test.tsx',
 		// Use ignore rules from `.prettierignore`
 		...readLinesInFile('.prettierignore').filter(
 			(rule) => rule && !rule.startsWith('#'),

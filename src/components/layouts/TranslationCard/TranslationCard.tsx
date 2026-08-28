@@ -3,6 +3,7 @@ import { cn } from '@bem-react/classname';
 
 import { isMobileBrowser } from '../../../lib/browser';
 import { getLanguageNameByCode } from '../../../lib/language';
+import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { ITranslation } from '../../../types/translation/Translation';
 import { Button } from '../../primitives/Button/Button.bundle/desktop';
 import { Icon } from '../../primitives/Icon/Icon.bundle/desktop';
@@ -122,8 +123,8 @@ export const TranslationCard: FC<TranslationCardProps> = ({
 							{getLanguageNameByCode(translation.to)}
 						</span>
 					</div>
-					<div className={cnTranslationCard('Text')}>
-						{renderHighlightedText(translation.translatedText, searchQuery)}
+					<div className={cnTranslationCard('Text', { markdown: true })}>
+						<SimpleMarkdown text={translation.translatedText} />
 					</div>
 				</div>
 			</div>
