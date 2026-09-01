@@ -4,6 +4,8 @@ import { type } from '../../../lib/types';
 import { isTextsContainsSubstring } from '../../../lib/utils';
 import { ITranslation, TranslationType } from '../../../types/translation/Translation';
 
+import { MAX_HISTORY_ENTRIES } from './constants';
+
 export type HistoryEntry = {
 	translation: ITranslation;
 	origin: string;
@@ -50,9 +52,37 @@ const getDB = async () => {
 	return DBInstance;
 };
 
+export const closeDB = () => {
+	if (DBInstance !== null) {
+		DBInstance.close();
+	}
+
+	DBInstance = null;
+};
+
 export const addEntry = async (entry: HistoryEntry) => {
 	const db = await getDB();
-	return db.add('translationsHistory', entry);
+	const transaction = await db.transaction('translationsHistory', 'readwrite');
+	const key = await transaction.store.add(entry);
+
+	const count = await transaction.store.count();
+	if (count > MAX_HISTORY_ENTRIES) {
+		const excess = count - MAX_HISTORY_ENTRIES;
+		let deletedCount = 0;
+		const startCursor = await transaction.store.openCursor(null, 'next');
+		if (startCursor !== null) {
+			for await (const cursor of startCursor) {
+				await cursor.delete();
+				deletedCount++;
+				if (deletedCount >= excess) {
+					break;
+				}
+			}
+		}
+	}
+
+	await transaction.done;
+	return key;
 };
 
 export const deleteEntry = async (entryId: number) => {
