@@ -208,6 +208,8 @@ export class SelectTranslator {
 		document.addEventListener('touchstart', this.pointerDown);
 		document.addEventListener('touchend', this.pointerUp);
 
+		document.addEventListener('contextmenu', this.contextMenuListener);
+
 		this.mountEmptyComponent();
 	}
 
@@ -230,6 +232,8 @@ export class SelectTranslator {
 		document.removeEventListener('touchstart', this.pointerDown);
 		document.removeEventListener('touchend', this.pointerUp);
 
+		document.removeEventListener('contextmenu', this.contextMenuListener);
+
 		// Unmount component and remove root node
 		this.shadowRoot.unmountComponent();
 		this.shadowRoot.removeRootNode();
@@ -239,7 +243,7 @@ export class SelectTranslator {
 		return this.shadowRoot.getRootNode() !== null;
 	}
 
-	public translateSelectedText = () => {
+	public translateSelectedText = (fallbackText?: string) => {
 		this.hidePopup();
 
 		const sessionToken = Symbol('selection-session');
@@ -255,15 +259,30 @@ export class SelectTranslator {
 			if (selection !== null) {
 				text = selection.text;
 				selectedSelection = selection.selection;
-			} else if (
-				this.selectionTarget !== null &&
-				(this.selectionTarget instanceof HTMLTextAreaElement ||
-					this.selectionTarget instanceof HTMLInputElement)
-			) {
-				const inputText = getSelectedTextOfInput(this.selectionTarget);
-				if (inputText.length > 0) {
-					text = inputText;
+			} else {
+				const targetElement =
+					this.selectionTarget ??
+					(document.activeElement instanceof HTMLElement
+						? document.activeElement
+						: null);
+
+				if (
+					targetElement instanceof HTMLTextAreaElement ||
+					targetElement instanceof HTMLInputElement
+				) {
+					const inputText = getSelectedTextOfInput(targetElement);
+					if (inputText.length > 0) {
+						text = inputText;
+					}
 				}
+			}
+
+			if (
+				text === null &&
+				fallbackText !== undefined &&
+				fallbackText.trim().length > 0
+			) {
+				text = fallbackText.trim();
 			}
 
 			if (text !== null) {
@@ -271,9 +290,14 @@ export class SelectTranslator {
 					text,
 					this.resolveAnchorRect({
 						selection: selectedSelection,
-						fallbackElement: this.selectionTarget,
+						fallbackElement:
+							this.selectionTarget ??
+							(document.activeElement instanceof HTMLElement
+								? document.activeElement
+								: null),
 					}),
 					sessionToken,
+					true,
 				);
 			}
 		});
@@ -360,6 +384,16 @@ export class SelectTranslator {
 	private context = Symbol('context');
 
 	private lastPointerPosition: { x: number; y: number } | null = null;
+
+	private readonly contextMenuListener = (evt: MouseEvent) => {
+		this.lastPointerPosition = {
+			x: evt.pageX,
+			y: evt.pageY,
+		};
+		if (evt.target instanceof HTMLElement) {
+			this.selectionTarget = evt.target;
+		}
+	};
 
 	/**
 	 * Open popup by text selection on the page
@@ -504,6 +538,7 @@ export class SelectTranslator {
 		text: string,
 		anchorRect: AnchorRect,
 		sessionToken?: symbol,
+		forceTranslate = false,
 	) => {
 		const trimmedText = text.trim();
 
@@ -532,7 +567,7 @@ export class SelectTranslator {
 			enableTranslateFromContextMenu,
 		} = this.options;
 
-		const isForceQuickTranslate = enableTranslateFromContextMenu;
+		const isForceQuickTranslate = enableTranslateFromContextMenu || forceTranslate;
 		const immediateTranslate = isForceQuickTranslate || quickTranslate;
 
 		// Optional skip: hide selection UI when text is already in "Your language".

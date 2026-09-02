@@ -33,6 +33,6 @@ export class TranslateSelectionContextMenu {
 		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
 			return;
 
-		translateSelectedText(tab.id);
+		translateSelectedText(tab.id, { text: info.selectionText });
 	};
 }

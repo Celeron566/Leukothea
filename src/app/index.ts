@@ -151,11 +151,7 @@ export class App {
 		// Configure context menu
 		const translateSelectionContextMenu = new TranslateSelectionContextMenu();
 		$appConfig
-			.map((config) => {
-				const { enabled, mode } = config.selectTranslator;
-				const isEnabled = enabled && mode === 'contextMenu';
-				return isEnabled;
-			})
+			.map((config) => config.selectTranslator.enabled)
 			.watch((isEnabled) => {
 				if (isEnabled) {
 					translateSelectionContextMenu.enable();

@@ -6,11 +6,11 @@ export class SelectTranslatorController {
 		this.manager = manager;
 	}
 
-	public translateSelectedText() {
+	public translateSelectedText(fallbackText?: string) {
 		const selectTranslator = this.manager.getSelectTranslator();
 		if (selectTranslator === null) return;
 		if (selectTranslator.isRun()) {
-			selectTranslator.translateSelectedText();
+			selectTranslator.translateSelectedText(fallbackText);
 		}
 	}
 }

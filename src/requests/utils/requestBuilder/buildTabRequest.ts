@@ -23,7 +23,7 @@ export const buildTabRequest = <O = void, R = void>(
 	endpoint: string,
 	{ factoryHandler, requestValidator, responseValidator }: TabOptions<O, R>,
 ) => {
-	const hook = (tabId: number, options: O) =>
+	const hook = (tabId: number, options?: O) =>
 		sendTabRequest(tabId, endpoint, options).then((response): R => {
 			// Validate response payload from the tab content script
 			if (responseValidator !== undefined) {
@@ -54,6 +54,6 @@ export const buildTabRequest = <O = void, R = void>(
 		factory,
 		hook as O extends undefined
 			? (tabId: number) => Promise<R>
-			: (tabId: number, options: O) => Promise<R>,
+			: (tabId: number, options?: O) => Promise<R>,
 	] as const;
 };
