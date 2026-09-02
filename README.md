@@ -92,7 +92,7 @@ Compared to upstream [translate-tools/linguist](https://github.com/translate-too
 - Avoid duplicate translate requests on selection-popup init
 - More reliable selection-popup init/error handling with retry
 
-Version line: upstream is at `7.0.5`; this fork is at `7.0.28`.
+Version line: upstream is at `7.0.5`; this fork is at `7.0.29`.
 
 # Installation
 
