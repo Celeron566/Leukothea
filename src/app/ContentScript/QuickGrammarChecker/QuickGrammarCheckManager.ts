@@ -86,23 +86,30 @@ export class QuickGrammarCheckManager {
 
 		if (this.isOpen) return;
 
-		// Do not hijack when typing in editable page fields.
+		let selectedText = '';
 		const target = evt.target as HTMLElement | null;
-		if (target !== null) {
-			const tag = target.tagName;
-			if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-			if (target.isContentEditable) return;
-			const active = document.activeElement as HTMLElement | null;
-			if (
-				active !== null &&
-				(active.isContentEditable ||
-					/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))
-			) {
-				return;
-			}
+		const active = document.activeElement as HTMLElement | null;
+		const inputElm =
+			target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+				? target
+				: active instanceof HTMLInputElement ||
+					  active instanceof HTMLTextAreaElement
+					? active
+					: null;
+
+		if (
+			inputElm !== null &&
+			inputElm.selectionStart !== null &&
+			inputElm.selectionEnd !== null
+		) {
+			selectedText = inputElm.value
+				.slice(inputElm.selectionStart, inputElm.selectionEnd)
+				.trim();
 		}
 
-		const selectedText = window.getSelection()?.toString()?.trim() ?? '';
+		if (!selectedText) {
+			selectedText = window.getSelection()?.toString()?.trim() ?? '';
+		}
 
 		evt.preventDefault();
 		evt.stopImmediatePropagation();

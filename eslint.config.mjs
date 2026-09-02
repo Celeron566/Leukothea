@@ -210,6 +210,11 @@ export default tseslint.config(
 			react.configs.flat.recommended,
 			reactHooks.configs['recommended-latest'],
 		],
+		settings: {
+			react: {
+				version: 'detect',
+			},
+		},
 		languageOptions: {
 			parserOptions: {
 				ecmaFeatures: {
