@@ -15,7 +15,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/prepare-build
 
       - name: Set variables
@@ -34,9 +36,35 @@ jobs:
           name: build-files
           path: build
 
+      - name: Generate commit changelog
+        run: |
+          TAG="v${{ env.PROJECT_VERSION }}"
+          REF="${TAG}"
+          if ! git rev-parse -q --verify "${TAG}" >/dev/null 2>&1; then
+            REF="HEAD"
+          fi
+          PREV="$(git describe --tags --abbrev=0 "${REF}^" 2>/dev/null || true)"
+          {
+            echo "## What's Changed"
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Commits since \`${PREV}\`:"
+              echo
+              git log --pretty=format:'- %s (%h)' "${PREV}..${REF}"
+              echo
+              echo
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV}...${TAG}"
+            else
+              echo "Initial release."
+              echo
+              git log --pretty=format:'- %s (%h)' "${REF}"
+              echo
+            fi
+          } > release-notes.md
+
         # Read docs on https://github.com/softprops/action-gh-release
       - name: Publish release on GitHub
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           # Use tag name from `package.json`
           # WARNING: source code in release will be bound to this tag,
@@ -45,5 +73,7 @@ jobs:
           name: v${{ env.PROJECT_VERSION }}
           # Use current commit hash, instead of main branch
           target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
+          generate_release_notes: false
           files: |
             build/chromium.zip
