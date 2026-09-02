@@ -1,8 +1,21 @@
+import React from 'react';
+import { render, unmountComponentAtNode } from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createStore } from 'effector';
 
-import { extractCorrectedText } from '../QuickGrammarCheckPopup';
+import { extractCorrectedText, QuickGrammarCheckPopup } from '../QuickGrammarCheckPopup';
 import { QuickGrammarCheckManager } from '../QuickGrammarCheckManager';
+
+vi.mock('../../../../requests/backend/getConfig', () => ({
+	getConfig: vi.fn().mockResolvedValue({}),
+}));
+vi.mock('../../../../requests/backend/translators/getAvailableTranslators', () => ({
+	getAvailableTranslators: vi.fn().mockResolvedValue({}),
+}));
+vi.mock('../../../../requests/backend/checkGrammar', () => ({
+	checkGrammar: vi.fn().mockResolvedValue(''),
+}));
 
 describe('extractCorrectedText', () => {
 	it('extracts corrected text when format is standard with corrections section', () => {
@@ -107,5 +120,42 @@ describe('QuickGrammarCheckManager hotkey handling', () => {
 
 		expect(preventDefaultSpy).toHaveBeenCalled();
 		expect(stopPropagationSpy).toHaveBeenCalled();
+	});
+});
+
+describe('QuickGrammarCheckPopup cursor positioning', () => {
+	let container: HTMLDivElement;
+
+	beforeEach(() => {
+		container = document.createElement('div');
+		document.body.appendChild(container);
+	});
+
+	afterEach(() => {
+		unmountComponentAtNode(container);
+		container.remove();
+	});
+
+	it('places the cursor at the end of the initial text on mount', async () => {
+		const initialText = 'Hello world, this is a test.';
+		await act(async () => {
+			render(
+				React.createElement(QuickGrammarCheckPopup, {
+					initialText,
+					themeMode: 'auto',
+					closeHandler: () => undefined,
+				}),
+				container,
+			);
+			await Promise.resolve();
+		});
+
+		const textarea = container.querySelector(
+			'textarea',
+		) as HTMLTextAreaElement | null;
+		expect(textarea).not.toBeNull();
+		expect(textarea?.value).toBe(initialText);
+		expect(textarea?.selectionStart).toBe(initialText.length);
+		expect(textarea?.selectionEnd).toBe(initialText.length);
 	});
 });

@@ -76,7 +76,11 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 	const copiedTimerRef = useRef<number | null>(null);
 
 	useEffect(() => {
-		inputRef.current?.focus();
+		if (inputRef.current !== null) {
+			inputRef.current.focus();
+			const len = inputRef.current.value.length;
+			inputRef.current.setSelectionRange(len, len);
+		}
 	}, []);
 
 	useEffect(() => {
