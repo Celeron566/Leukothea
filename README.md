@@ -8,8 +8,6 @@
   Browser extension for private, on-device selection and text translation under your control.
 </p>
 
-This repository is a [fork](https://github.com/nichbar/linguist) of [translate-tools/linguist](https://github.com/translate-tools/linguist). Selection and text translation are the core workflow. The only translator is a configurable OpenAI-compatible LLM backend.
-
 # Why Leukothea?
 
 Leukothea is a standalone translation system — not a thin wrapper around a commercial widget. Point it at any OpenAI-compatible chat completions endpoint (local or remote), set the model and prompt, and keep control of where text is sent.
@@ -45,55 +43,6 @@ Leukothea is free, open-source, and collects no personal data.
   - Native gzip compression for remote dictionary payloads
   - Secrets stay local unless explicitly opted in
 
-# Not in this fork
-
-These upstream capabilities were removed and are not supported here:
-
-- Full-page translation (engine, popup tab, auto-translate site/lang prefs, page-translate context menu)
-- Built-in commercial / offline translator stacks: Google, Microsoft/Bing, Yandex, Bergamot
-- Custom translation modules in settings (LLM is the only translator)
-- Firefox XPI / Chrome CRX packaging in the release path (Chromium zip is the default artifact)
-
-# Changes in this fork
-
-Compared to upstream [translate-tools/linguist](https://github.com/translate-tools/linguist):
-
-### Added
-- Built-in LLM translator with OpenAI-compatible endpoint (`apiKey`, `apiUrl`, `model`, automatic `/chat/completions` resolution)
-- Configurable LLM system prompt (`{from}` / `{to}` / `{title}` placeholders) with dictionary behavior for single words
-- Model suggestions loaded from the provider API
-- Include page title toggle for LLM context
-- Fixed source language option in settings
-- In-page Quick Translate popup dialog (`Alt+Q` / swap direction)
-- In-page Quick Grammar Check dialog (`Alt+C` in page or editable fields)
-- Selection bookmark button to save translations to Dictionary
-- Selection popup opacity setting (default `0.95`)
-- Option to hide the selection popup when text matches **Your language**
-- Redesigned compact selection TextTranslator card
-- Selection popup placement relative to the selected text (prefer top/bottom)
-- Context menu selection translation enabled across all modes
-- Static destination hub in toolbar popup (replaces heavy inline translator)
-- Hard FIFO cap (100 entries) on translation history
-- Light / dark / auto theme mode with high-contrast dark palette
-- WebDAV bidirectional AppConfig and Dictionary sync (with 3-way merge, tombstones, and gzip compression)
-
-### Removed / simplified
-- Full-page translation and related settings / menus
-- Built-in Google, Microsoft/Bing, Yandex, and Bergamot translators
-- Custom translator modules and translator-module selection from settings
-- Release artifacts beyond Chromium zip (no CRX / Firefox XPI packaging in CI)
-
-### Fixes
-- Prevent unstyled flash on shadow-DOM popup open
-- Discard stale popup button after cancelled selection
-- Serialized WebDAV sync metadata writes to avoid race conditions
-- Keep the selection translate popup open when clicking the floating icon
-- Apply opacity to the loading popup state
-- Avoid duplicate translate requests on selection-popup init
-- More reliable selection-popup init/error handling with retry
-
-Version line: upstream is at `7.0.5`; this fork is at `7.0.29`.
-
 # Installation
 
 Use a package from the [GitHub Releases page](https://github.com/nichbar/linguist/releases) or a local build, then load it unpacked:
@@ -105,7 +54,7 @@ Use a package from the [GitHub Releases page](https://github.com/nichbar/linguis
 
 # Development
 
-This fork’s default load-unpacked target is Chromium:
+The default load-unpacked target is Chromium:
 
 ```bash
 npm install
@@ -124,3 +73,11 @@ npm test
 npm run lint
 make buildChrome   # Chrome store target, if needed
 ```
+
+# Credits & Acknowledgments
+
+Leukothea was originally founded on the codebase of [translate-tools/linguist](https://github.com/translate-tools/linguist) created by [Robert Vitonsky](https://github.com/vitonsky) and contributors. We are grateful for their work in developing the core browser extension framework.
+
+# License
+
+Distributed under the [BSD-3-Clause License](LICENSE).
