@@ -4,6 +4,7 @@ import '../../../themes/presets/default/desktop';
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@bem-react/classname';
 
+import { DictionaryButton } from '../../../components/controls/DictionaryButton/DictionaryButton';
 import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
 import { Loader } from '../../../components/primitives/Loader/Loader';
 import { getLanguageNameByCode, getMessage } from '../../../lib/language';
@@ -13,6 +14,7 @@ import { getTranslatorProviderName } from '../../../lib/translators/getTranslato
 import { getConfig } from '../../../requests/backend/getConfig';
 import { translate } from '../../../requests/backend/translate';
 import { getAvailableTranslators } from '../../../requests/backend/translators/getAvailableTranslators';
+import { ITranslation } from '../../../types/translation/Translation';
 
 import './QuickInputPopup.css';
 
@@ -229,6 +231,17 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 	const fromName = useMemo(() => getLanguageNameByCode(from), [from]);
 	const toName = useMemo(() => (to ? getLanguageNameByCode(to) : null), [to]);
 
+	const dictionaryTranslation = useMemo((): ITranslation | null => {
+		if (translated === null || to === null) return null;
+
+		return {
+			from,
+			to,
+			originalText: input.trim(),
+			translatedText: translated.trim(),
+		};
+	}, [from, to, input, translated]);
+
 	const isMissingTarget = to === null;
 	const isSameLang = from === to && to !== null;
 
@@ -301,9 +314,14 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 					</div>
 
 					<div className={cnQuickInputPopup('Footer')}>
-						<span className={cnQuickInputPopup('Hint')}>
-							{getMessage('quickInput_footerHint')}
-						</span>
+						<div className={cnQuickInputPopup('FooterActions')}>
+							{dictionaryTranslation !== null && (
+								<DictionaryButton translation={dictionaryTranslation} />
+							)}
+							<span className={cnQuickInputPopup('Hint')}>
+								{getMessage('quickInput_footerHint')}
+							</span>
+						</div>
 						{providerName &&
 							translated !== null &&
 							!isTranslating &&

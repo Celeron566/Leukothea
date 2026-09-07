@@ -149,6 +149,13 @@
 	gap: 12px;
 }
 
+.QuickInputPopup-FooterActions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+
 .QuickInputPopup-Hint {
 	font-size: 11px;
 	color: var(--color-typo-secondary, rgb(0 0 0 / 52%));
