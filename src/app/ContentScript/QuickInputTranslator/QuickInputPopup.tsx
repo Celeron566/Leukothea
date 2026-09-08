@@ -64,6 +64,26 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const translateContext = useRef(Symbol('ctx'));
 	const timerRef = useRef<number | null>(null);
+	const isOverlayMouseDownRef = useRef(false);
+
+	const handleOverlayMouseDown = useCallback((evt: React.MouseEvent) => {
+		isOverlayMouseDownRef.current = evt.target === evt.currentTarget;
+	}, []);
+
+	const handleOverlayClick = useCallback(
+		(evt: React.MouseEvent) => {
+			const wasMouseDownOnOverlay = isOverlayMouseDownRef.current;
+			isOverlayMouseDownRef.current = false;
+			if (wasMouseDownOnOverlay && evt.target === evt.currentTarget) {
+				closeHandler();
+			}
+		},
+		[closeHandler],
+	);
+
+	const resetOverlayMouseDown = useCallback(() => {
+		isOverlayMouseDownRef.current = false;
+	}, []);
 
 	useEffect(() => {
 		inputRef.current?.focus();
@@ -249,15 +269,16 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 		<div className={cnQuickInputPopup({}, [cnTheme(theme)])} style={{ zIndex }}>
 			<div
 				className={cnQuickInputPopup('Overlay')}
-				onClick={(evt) => {
-					if (evt.target === evt.currentTarget) closeHandler();
-				}}
+				onMouseDown={handleOverlayMouseDown}
+				onClick={handleOverlayClick}
 			>
 				<div
 					className={cnQuickInputPopup('Card')}
 					role="dialog"
 					aria-modal="true"
 					onClick={(evt) => evt.stopPropagation()}
+					onMouseDown={resetOverlayMouseDown}
+					onMouseUp={resetOverlayMouseDown}
 					onKeyDown={handleHotkeys}
 				>
 					<div className={cnQuickInputPopup('Header')}>

@@ -158,4 +158,52 @@ describe('QuickGrammarCheckPopup cursor positioning', () => {
 		expect(textarea?.selectionStart).toBe(initialText.length);
 		expect(textarea?.selectionEnd).toBe(initialText.length);
 	});
+
+	it('closes on overlay click only when mousedown also originated on the overlay', async () => {
+		const closeHandler = vi.fn();
+		await act(async () => {
+			render(
+				React.createElement(QuickGrammarCheckPopup, {
+					initialText: 'some text',
+					themeMode: 'auto',
+					closeHandler,
+				}),
+				container,
+			);
+			await Promise.resolve();
+		});
+
+		const overlay = container.querySelector(
+			'.QuickGrammarCheckPopup-Overlay',
+		) as HTMLDivElement | null;
+		const textarea = container.querySelector(
+			'textarea',
+		) as HTMLTextAreaElement | null;
+		expect(overlay).not.toBeNull();
+		expect(textarea).not.toBeNull();
+
+		// Case 1: Selecting text inside the card and releasing over overlay
+		// should NOT dismiss the popup
+		act(() => {
+			textarea?.dispatchEvent(
+				new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+			);
+			overlay?.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true }),
+			);
+		});
+		expect(closeHandler).not.toHaveBeenCalled();
+
+		// Case 2: Direct click on overlay (mousedown on overlay + click on overlay)
+		// should dismiss the popup
+		act(() => {
+			overlay?.dispatchEvent(
+				new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+			);
+			overlay?.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true }),
+			);
+		});
+		expect(closeHandler).toHaveBeenCalledTimes(1);
+	});
 });

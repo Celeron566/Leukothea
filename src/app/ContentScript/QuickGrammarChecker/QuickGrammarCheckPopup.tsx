@@ -74,6 +74,26 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 	const checkContext = useRef(Symbol('ctx'));
 	const timerRef = useRef<number | null>(null);
 	const copiedTimerRef = useRef<number | null>(null);
+	const isOverlayMouseDownRef = useRef(false);
+
+	const handleOverlayMouseDown = useCallback((evt: React.MouseEvent) => {
+		isOverlayMouseDownRef.current = evt.target === evt.currentTarget;
+	}, []);
+
+	const handleOverlayClick = useCallback(
+		(evt: React.MouseEvent) => {
+			const wasMouseDownOnOverlay = isOverlayMouseDownRef.current;
+			isOverlayMouseDownRef.current = false;
+			if (wasMouseDownOnOverlay && evt.target === evt.currentTarget) {
+				closeHandler();
+			}
+		},
+		[closeHandler],
+	);
+
+	const resetOverlayMouseDown = useCallback(() => {
+		isOverlayMouseDownRef.current = false;
+	}, []);
 
 	useEffect(() => {
 		if (inputRef.current !== null) {
@@ -224,15 +244,16 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 		>
 			<div
 				className={cnQuickGrammarCheckPopup('Overlay')}
-				onClick={(evt) => {
-					if (evt.target === evt.currentTarget) closeHandler();
-				}}
+				onMouseDown={handleOverlayMouseDown}
+				onClick={handleOverlayClick}
 			>
 				<div
 					className={cnQuickGrammarCheckPopup('Card')}
 					role="dialog"
 					aria-modal="true"
 					onClick={(evt) => evt.stopPropagation()}
+					onMouseDown={resetOverlayMouseDown}
+					onMouseUp={resetOverlayMouseDown}
 					onKeyDown={handleHotkeys}
 				>
 					<div className={cnQuickGrammarCheckPopup('Header')}>
