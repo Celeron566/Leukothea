@@ -14,17 +14,6 @@ describe('detectLanguage', () => {
 		vi.restoreAllMocks();
 	});
 
-	test('returns null for mobile Firefox due to known bug', async () => {
-		Object.defineProperty(navigator, 'userAgent', {
-			configurable: true,
-			get: () =>
-				'Mozilla/5.0 (Android 13; Mobile; rv:109.0) Gecko/115.0 Firefox/115.0',
-		});
-
-		const result = await detectLanguage('Bonjour le monde');
-		expect(result).toBeNull();
-	});
-
 	test('detects language on Chromium Android', async () => {
 		Object.defineProperty(navigator, 'userAgent', {
 			configurable: true,

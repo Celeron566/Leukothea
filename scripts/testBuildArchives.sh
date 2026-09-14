@@ -4,9 +4,7 @@
 
 testDir=tests
 
-# Pack Chromium only. web-ext is unstable with Chromium MV3
-# (MANIFEST_FIELD_UNSUPPORTED for service_worker / EXTENSION_ID_REQUIRED),
-# so we only unpack and verify the archive layout here.
+# Unpack and verify Chromium archive layout.
 for packageArchive in `find . -maxdepth 1 -type f -name 'chromium.zip' -print`;
 do
 	unpackDir="$testDir/$(basename -s .zip "$packageArchive")"

@@ -41,9 +41,7 @@ export function getPageLanguageFromMeta() {
 	return null;
 }
 
-export const isFirefox = () => /firefox/i.test(navigator.userAgent);
 export const isChromium = () => /chrome/i.test(navigator.userAgent);
-export const isFirefoxMobile = () => isFirefox() && isMobileBrowser();
 
 export const isBackgroundContext = () => {
 	const global = globalThis as any;
@@ -62,12 +60,8 @@ export const isBackgroundContext = () => {
 	try {
 		const currentUrl = new URL(location.href);
 		const currentPath = currentUrl.pathname.replace(/^\/+/, '');
-		return ['background-script.js', '_generated_background_page.html'].some(
-			(path) => {
-				const expectedUrl = new URL(browser.runtime.getURL(path));
-				return expectedUrl.pathname.replace(/^\/+/, '') === currentPath;
-			},
-		);
+		const expectedUrl = new URL(browser.runtime.getURL('background-script.js'));
+		return expectedUrl.pathname.replace(/^\/+/, '') === currentPath;
 	} catch {
 		return false;
 	}

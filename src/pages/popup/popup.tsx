@@ -1,5 +1,3 @@
-import '../../polyfills/scrollfix';
-
 import React, { FC, useEffect, useMemo, useState } from 'react';
 import ReactDOM from 'react-dom';
 

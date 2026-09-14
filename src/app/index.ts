@@ -7,7 +7,6 @@ import { getAllTabs } from '../lib/browser/tabs';
 import { TextTranslatorStorage } from '../pages/popup/tabs/TextTranslator/TextTranslator.utils/TextTranslatorStorage';
 import { clearCache } from '../requests/backend/clearCache';
 import { sendAppConfigUpdateEvent } from '../requests/global/appConfigUpdate';
-import { customTranslatorsFactory } from '../requests/offscreen/customTranslators';
 import { AppConfigType } from '../types/runtime';
 import { Background } from './Background';
 import { requestHandlers } from './Background/requestHandlers';
@@ -111,8 +110,6 @@ export class App {
 					error,
 				);
 			}
-		} else {
-			customTranslatorsFactory();
 		}
 	}
 

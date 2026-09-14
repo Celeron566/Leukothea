@@ -1,6 +1,3 @@
-// Resources
-import '../polyfills/scrollfix';
-
 import React, { ComponentType } from 'react';
 import ReactDOM from 'react-dom';
 import { configureRootTheme, ThemeWhitepaper } from 'react-elegant-ui/esm/theme';

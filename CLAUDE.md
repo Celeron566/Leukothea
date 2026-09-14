@@ -18,7 +18,7 @@ Browser extension (MV3) for selection / text translation. This is a fork of [tra
 - Theme tokens: `npm run build:tokens` after editing theme tokens
 - Typecheck: no dedicated script; use `npx tsc --noEmit` if needed (strict `tsconfig.json`)
 
-Webpack targets (`EXT_TARGET`): `chromium` (default release), `chrome`, `firefox`, `firefox-standalone`. Output: `build/{target}` or `build/dev/{target}` in development.
+Webpack targets (`EXT_TARGET`): `chromium` (default release), `chrome`. Output: `build/{target}` or `build/dev/{target}` in development.
 
 ## Architecture Boundaries
 

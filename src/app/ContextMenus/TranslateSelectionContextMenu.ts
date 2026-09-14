@@ -1,6 +1,5 @@
 import browser, { Menus, Tabs } from 'webextension-polyfill';
 
-import { isFirefox, isMobileBrowser } from '../../lib/browser';
 import { isValidBrowserTabId } from '../../lib/browser/tabs';
 import { getMessage } from '../../lib/language';
 import { translateSelectedText } from '../../requests/contentscript/translateSelectedText';
@@ -23,7 +22,6 @@ export class TranslateSelectionContextMenu {
 				id: this.menuId,
 				contexts: ['selection'],
 				title: getMessage('contextMenu_translateSelectedText'),
-				...(isFirefox() && !isMobileBrowser() ? { viewTypes: ['tab'] } : {}),
 			});
 		} catch (error) {
 			this.isEnabled = false;

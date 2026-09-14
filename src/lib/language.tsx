@@ -2,7 +2,6 @@ import React, { ComponentType, FC, ReactNode } from 'react';
 import { isLanguageCodeISO639v1 } from 'anylang/languages';
 import browser from 'webextension-polyfill';
 
-import { isFirefox, isMobileBrowser } from './browser';
 import { capitalizeString } from './utils';
 
 /**
@@ -138,10 +137,6 @@ export function getLanguageNameByCode(langCode: string, encodeNotFoundToString =
 }
 
 export const detectLanguage = async (text: string, reliableOnly = false) => {
-	// Language detection is not work on mobile firefox version, so we can't detect language
-	// https://github.com/mozilla-mobile/fenix/issues/18633
-	if (isFirefox() && isMobileBrowser()) return null;
-
 	if (typeof browser.i18n?.detectLanguage !== 'function') return null;
 
 	try {

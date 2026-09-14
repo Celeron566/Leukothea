@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { isChromium, isFirefox, isFirefoxMobile, isMobileBrowser } from '../index';
+import { isChromium, isMobileBrowser } from '../index';
 
 describe('browser helpers', () => {
 	const originalUserAgent = navigator.userAgent;
@@ -21,21 +21,6 @@ describe('browser helpers', () => {
 
 		expect(isMobileBrowser()).toBe(true);
 		expect(isChromium()).toBe(true);
-		expect(isFirefox()).toBe(false);
-		expect(isFirefoxMobile()).toBe(false);
-	});
-
-	test('detects Firefox mobile browser', () => {
-		Object.defineProperty(navigator, 'userAgent', {
-			configurable: true,
-			get: () =>
-				'Mozilla/5.0 (Android 13; Mobile; rv:109.0) Gecko/115.0 Firefox/115.0',
-		});
-
-		expect(isMobileBrowser()).toBe(true);
-		expect(isFirefox()).toBe(true);
-		expect(isFirefoxMobile()).toBe(true);
-		expect(isChromium()).toBe(false);
 	});
 
 	test('detects desktop Chromium browser', () => {
@@ -47,7 +32,5 @@ describe('browser helpers', () => {
 
 		expect(isMobileBrowser()).toBe(false);
 		expect(isChromium()).toBe(true);
-		expect(isFirefox()).toBe(false);
-		expect(isFirefoxMobile()).toBe(false);
 	});
 });

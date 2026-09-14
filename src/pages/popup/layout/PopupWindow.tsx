@@ -63,44 +63,6 @@ export const PopupWindow: FC<PopupWindowProps> = ({
 		const doc = document.body;
 		const wrap = rootElement;
 
-		// Hack which implement resize body in firefox
-		// It need when popup wrap have overflow items
-		// Standard ResizeObserver can't track this even with option `box: 'border-box'`
-		const isFirefox = /firefox/i.test(navigator.userAgent);
-		if (isFirefox) {
-			// TODO: fix size decreasing
-			// Size decreasing is not work now. Block is hungry. Else it work, but layout always small
-			// Max size remember module below is not affect on this problem
-
-			resizeObserver.current.addHandler(wrap, () => {
-				let wCounter = 0;
-				while (wCounter < 2) {
-					if (doc.scrollWidth > doc.clientWidth) {
-						doc.style.width = doc.scrollWidth + 'px';
-						break;
-					} else if (wCounter < 2) {
-						// Reset size for handle in next tick
-						doc.style.width = '';
-					}
-
-					wCounter++;
-				}
-
-				let hCounter = 0;
-				while (hCounter < 2) {
-					if (doc.scrollHeight > doc.clientHeight) {
-						doc.style.height = doc.scrollHeight + 'px';
-						break;
-					} else if (hCounter < 2) {
-						// Reset size for handle in next tick
-						doc.style.height = '';
-					}
-
-					hCounter++;
-				}
-			});
-		}
-
 		// Remember max width to prevent layout jump
 		let lastMaxWidth = 0;
 		resizeObserver.current.addHandler(wrap, () => {

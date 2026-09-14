@@ -46,7 +46,7 @@
 	white-space: normal;
 	line-height: 1.35rem;
 
-	/* Firefox: thin bar with soft thumb matching popup chrome */
+	/* Thin bar with soft thumb matching popup chrome */
 	scrollbar-width: thin;
 	scrollbar-color: var(--text-translator-popup-scrollbar-thumb, rgb(0 0 0 / 18%))
 		var(--text-translator-popup-scrollbar-track, transparent);

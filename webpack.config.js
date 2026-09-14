@@ -17,7 +17,7 @@ const devtool = isProduction ? undefined : 'inline-source-map';
 const isFastBuild = !isProduction && process.env.FAST_BUILD === 'on';
 const isBundleAnalyzingEnabled = !isProduction || Boolean(process.env.DEBUG);
 
-const targetsList = ['firefox', 'firefox-standalone', 'chromium', 'chrome'];
+const targetsList = ['chromium', 'chrome'];
 if (targetsList.indexOf(target) === -1) {
 	throw new Error(`Invalid target "${target}" in EXT_TARGET`);
 }
@@ -117,26 +117,6 @@ module.exports = {
 							manifest = mergeWith(
 								manifest,
 								targetManifest,
-								mergeCustomizer,
-							);
-						}
-
-						// Patch manifest with production overrides
-						const productionOverridesMap = {
-							'firefox-standalone': {
-								// eslint-disable-next-line camelcase
-								browser_specific_settings: {
-									gecko: {
-										id: '{e3fc2d33-09fc-4fe8-9331-d0a464698035}',
-									},
-								},
-							},
-						};
-						if (isProduction && target in productionOverridesMap) {
-							const productionOverrides = productionOverridesMap[target];
-							manifest = mergeWith(
-								manifest,
-								productionOverrides,
 								mergeCustomizer,
 							);
 						}
