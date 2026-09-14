@@ -2,7 +2,7 @@ import React, { ComponentType, FC, ReactNode } from 'react';
 import { isLanguageCodeISO639v1 } from 'anylang/languages';
 import browser from 'webextension-polyfill';
 
-import { isMobileBrowser } from './browser';
+import { isFirefox, isMobileBrowser } from './browser';
 import { capitalizeString } from './utils';
 
 /**
@@ -140,18 +140,22 @@ export function getLanguageNameByCode(langCode: string, encodeNotFoundToString =
 export const detectLanguage = async (text: string, reliableOnly = false) => {
 	// Language detection is not work on mobile firefox version, so we can't detect language
 	// https://github.com/mozilla-mobile/fenix/issues/18633
+	if (isFirefox() && isMobileBrowser()) return null;
 
-	// We should await fix or we may use https://github.com/wooorm/franc library, but it's have low precision
-	if (isMobileBrowser()) return null;
+	if (typeof browser.i18n?.detectLanguage !== 'function') return null;
 
-	return browser.i18n.detectLanguage(text).then((result) => {
+	try {
+		const result = await browser.i18n.detectLanguage(text);
+		if (!result) return null;
 		if (reliableOnly && !result.isReliable) {
 			return null;
 		}
 
 		const sortedLangs = result.languages.sort((a, b) => b.percentage - a.percentage);
 		return sortedLangs.length > 0 ? sortedLangs[0].language : null;
-	});
+	} catch {
+		return null;
+	}
 };
 
 export const isValidLanguage = (language: string) => isLanguageCodeISO639v1(language);

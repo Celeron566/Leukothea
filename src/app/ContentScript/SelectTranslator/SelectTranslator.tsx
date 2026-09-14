@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { isMobileBrowser } from '../../../lib/browser';
 import { detectLanguage } from '../../../lib/language';
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
 import { getUserLanguagePreferences } from '../../../requests/backend/getUserLanguagePreferences';
@@ -159,9 +160,94 @@ export class SelectTranslator {
 	// Flag which set while every selection event and reset while button shown
 	private unhandledSelection = false;
 	private selectionTarget: HTMLElement | null = null;
+	private mobileSelectionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+	private readonly scheduleMobileSelectionCheck = () => {
+		if (this.mobileSelectionDebounceTimer !== null) {
+			clearTimeout(this.mobileSelectionDebounceTimer);
+			this.mobileSelectionDebounceTimer = null;
+		}
+
+		if (
+			this.options.enableTranslateFromContextMenu ||
+			this.suppressOutsidePointerClose
+		) {
+			return;
+		}
+
+		this.mobileSelectionDebounceTimer = setTimeout(() => {
+			this.mobileSelectionDebounceTimer = null;
+			this.handleMobileSelectionChange();
+		}, 300);
+	};
+
+	private readonly handleMobileSelectionChange = () => {
+		if (
+			this.options.enableTranslateFromContextMenu ||
+			this.suppressOutsidePointerClose
+		) {
+			return;
+		}
+
+		const root = this.shadowRoot.getRootNode();
+		const selection = window.getSelection();
+
+		let text: string | null = null;
+		let selectedSelection: Selection | null = null;
+
+		if (
+			selection !== null &&
+			!selection.isCollapsed &&
+			(root === null ||
+				(!root.contains(selection.anchorNode) &&
+					!root.contains(selection.focusNode)))
+		) {
+			const rawText = selection.toString().trim();
+			if (rawText.length > 0) {
+				text = rawText;
+				selectedSelection = selection;
+			}
+		}
+
+		if (
+			text === null &&
+			this.selectionTarget !== null &&
+			(this.selectionTarget instanceof HTMLTextAreaElement ||
+				this.selectionTarget instanceof HTMLInputElement) &&
+			document.activeElement === this.selectionTarget
+		) {
+			const inputText = getSelectedTextOfInput(this.selectionTarget).trim();
+			if (inputText.length > 0) {
+				text = inputText;
+			}
+		}
+
+		if (text === null) return;
+
+		const sessionToken = Symbol('selection-session');
+		this.sessionToken = sessionToken;
+
+		this.showPopup(
+			text,
+			this.resolveAnchorRect({
+				selection: selectedSelection,
+				fallbackElement: this.selectionTarget,
+			}),
+			sessionToken,
+		);
+	};
+
 	private readonly selectionFlagUpdater = (evt: Event) => {
 		this.unhandledSelection = true;
 		this.selectionTarget = evt.target instanceof HTMLElement ? evt.target : null;
+
+		// On mobile, native selection handles do not fire pointerup on document;
+		// debounce selectionchange to display the floating button.
+		// Also, do not dismiss on collapse because tapping the button collapses selection first.
+		if (isMobileBrowser()) {
+			this.scheduleMobileSelectionCheck();
+			return;
+		}
 
 		// If the floating button is currently showing (not yet open translation card)
 		// and selection collapses/clears (e.g. via keyboard Arrow/Esc or programmatic clear),
@@ -202,11 +288,13 @@ export class SelectTranslator {
 		root.addEventListener('keydown', this.keyDown);
 		document.addEventListener('selectionchange', this.selectionFlagUpdater);
 
-		document.addEventListener('pointerdown', this.pointerDown);
-		document.addEventListener('pointerup', this.pointerUp);
-
-		document.addEventListener('touchstart', this.pointerDown);
-		document.addEventListener('touchend', this.pointerUp);
+		if (typeof window !== 'undefined' && 'PointerEvent' in window) {
+			document.addEventListener('pointerdown', this.pointerDown);
+			document.addEventListener('pointerup', this.pointerUp);
+		} else {
+			document.addEventListener('touchstart', this.pointerDown);
+			document.addEventListener('touchend', this.pointerUp);
+		}
 
 		document.addEventListener('contextmenu', this.contextMenuListener);
 
@@ -226,11 +314,13 @@ export class SelectTranslator {
 		root.removeEventListener('keydown', this.keyDown);
 		document.removeEventListener('selectionchange', this.selectionFlagUpdater);
 
-		document.removeEventListener('pointerdown', this.pointerDown);
-		document.removeEventListener('pointerup', this.pointerUp);
-
-		document.removeEventListener('touchstart', this.pointerDown);
-		document.removeEventListener('touchend', this.pointerUp);
+		if (typeof window !== 'undefined' && 'PointerEvent' in window) {
+			document.removeEventListener('pointerdown', this.pointerDown);
+			document.removeEventListener('pointerup', this.pointerUp);
+		} else {
+			document.removeEventListener('touchstart', this.pointerDown);
+			document.removeEventListener('touchend', this.pointerUp);
+		}
 
 		document.removeEventListener('contextmenu', this.contextMenuListener);
 
@@ -649,6 +739,10 @@ export class SelectTranslator {
 	};
 
 	private readonly hidePopup = () => {
+		if (this.mobileSelectionDebounceTimer !== null) {
+			clearTimeout(this.mobileSelectionDebounceTimer);
+			this.mobileSelectionDebounceTimer = null;
+		}
 		this.sessionToken = null;
 		this.suppressOutsidePointerClose = false;
 		this.mountEmptyComponent();

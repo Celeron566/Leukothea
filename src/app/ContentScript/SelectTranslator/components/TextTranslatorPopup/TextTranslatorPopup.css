@@ -49,4 +49,42 @@
 	/* Card provides its own surface; keep Modal content transparent */
 	background: transparent;
 	padding: 0;
+	max-width: calc(100vw - 32px);
+	box-sizing: border-box;
+}
+
+.TextTranslatorPopup-MobileContainer {
+	display: flex;
+	flex-direction: column;
+	max-width: 100%;
+	position: relative;
+}
+
+.TextTranslatorPopup-MobileHeader {
+	display: flex;
+	justify-content: flex-end;
+	padding: 4px 8px;
+}
+
+.TextTranslatorPopup-MobileCloseButton {
+	background: rgb(0 0 0 / 40%);
+	color: #fff;
+	border: none;
+	border-radius: 50%;
+	width: 32px;
+	height: 32px;
+	font-size: 16px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	padding: 0;
+	touch-action: manipulation;
+}
+
+.TextTranslatorPopup-TranslateButtonWrapper_mobile {
+	padding: 8px;
+	margin: -8px;
+	touch-action: manipulation;
 }

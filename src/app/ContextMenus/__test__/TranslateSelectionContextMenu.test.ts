@@ -95,4 +95,24 @@ describe('TranslateSelectionContextMenu', () => {
 		);
 		expect(translateSelectedText).not.toHaveBeenCalled();
 	});
+
+	it('gracefully handles missing contextMenus API', () => {
+		(browser as any).contextMenus = undefined;
+		const menu = new TranslateSelectionContextMenu();
+		expect(() => menu.enable()).not.toThrow();
+		expect(() => menu.disable()).not.toThrow();
+	});
+
+	it('gracefully catches errors thrown during create and stays disabled', () => {
+		(browser as any).contextMenus.create = vi.fn().mockImplementation(() => {
+			throw new Error('Unsupported context selection');
+		});
+
+		const menu = new TranslateSelectionContextMenu();
+		expect(() => menu.enable()).not.toThrow();
+
+		// Since enable failed, disable should not attempt to remove
+		menu.disable();
+		expect(browser.contextMenus.remove).not.toHaveBeenCalled();
+	});
 });

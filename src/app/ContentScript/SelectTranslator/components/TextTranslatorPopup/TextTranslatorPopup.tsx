@@ -9,6 +9,7 @@ import { cn } from '@bem-react/classname';
 import { Modal } from '../../../../../components/primitives/Modal/Modal.bundle/desktop';
 import { Popup } from '../../../../../components/primitives/Popup/Popup';
 import { isMobileBrowser } from '../../../../../lib/browser';
+import { getMessage } from '../../../../../lib/language';
 import { getThemeByMode, ThemeMode } from '../../../../../lib/theme/themeMode';
 import TranslateButtonIcon from '../../../../../res/translate-button.svg';
 
@@ -85,6 +86,7 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 }) => {
 	const [translating, setTranslating] = useState(quickTranslate);
 	const theme = useMemo(() => getThemeByMode(themeMode), [themeMode]);
+	const isMobile = useMemo(() => isMobileBrowser(), []);
 
 	const isUnmount = useRef(false);
 	const autoCloseTimeout = useRef<number | null>(null);
@@ -94,6 +96,8 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 
 	const toggleAutoclose = useCallback(
 		(enable: boolean) => {
+			if (isMobile) return;
+
 			const isEnabled = autoCloseTimeout.current !== null;
 
 			// Skip if same state
@@ -118,7 +122,7 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 				}
 			}
 		},
-		[closeHandler, timeoutForHideButton],
+		[closeHandler, isMobile, timeoutForHideButton],
 	);
 
 	// Ignore LayerManager click-close briefly after engage so the same gesture /
@@ -128,10 +132,10 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 
 	const markTranslateEngage = useCallback(() => {
 		isOpeningOrTranslatingRef.current = true;
-		clickCloseGraceUntilRef.current = Date.now() + 750;
+		clickCloseGraceUntilRef.current = Date.now() + (isMobile ? 1200 : 750);
 		toggleAutoclose(false);
 		onTranslateEngage?.();
-	}, [onTranslateEngage, toggleAutoclose]);
+	}, [isMobile, onTranslateEngage, toggleAutoclose]);
 
 	const doTranslate = useCallback(() => {
 		if (!translating) {
@@ -145,7 +149,7 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 	// Init
 	useEffect(() => {
 		// Enable hide button by timeout if not already translating
-		if (!translating) {
+		if (!translating && !isMobile) {
 			toggleAutoclose(true);
 		} else {
 			// quickTranslate / context-menu path opens the card immediately
@@ -156,7 +160,7 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 			isUnmount.current = true;
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [isMobile]);
 
 	useEffect(() => {
 		if (translating) {
@@ -305,8 +309,8 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 
 		if (translating) {
 			focusRootContainer();
-		} else if (focusOnTranslateButton) {
-			// Focus on button right after selection
+		} else if (focusOnTranslateButton && !isMobile) {
+			// Focus on button right after selection (desktop only; avoids mobile virtual keyboard/selection blur)
 			focusTranslateButton();
 		}
 	}, [
@@ -315,9 +319,8 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 		focusOnTranslateButton,
 		focusRootContainer,
 		focusTranslateButton,
+		isMobile,
 	]);
-
-	const isMobile = useMemo(() => isMobileBrowser(), []);
 
 	const clampedOpacity = Math.min(1, Math.max(0, opacity));
 
@@ -333,6 +336,9 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 				<div
 					tabIndex={0}
 					ref={translateButtonRef}
+					className={cnTextTranslatorPopup('TranslateButtonWrapper', {
+						mobile: isMobile,
+					})}
 					onKeyDown={(evt) => {
 						if (isKeyCode(evt.code, [Keys.ENTER, Keys.SPACE])) {
 							evt.preventDefault();
@@ -375,9 +381,32 @@ export const TextTranslatorPopup: FC<TextTranslatorPopupProps> = ({
 					visible
 					preventBodyScroll
 					zIndex={zIndex}
-					onClose={closeHandler}
+					onClose={handlePopupClose}
 				>
-					{content}
+					<div
+						className={cnTextTranslatorPopup('MobileContainer')}
+						onClick={(e) => {
+							e.stopPropagation();
+						}}
+					>
+						<div className={cnTextTranslatorPopup('MobileHeader')}>
+							<button
+								type="button"
+								className={cnTextTranslatorPopup('MobileCloseButton')}
+								aria-label={getMessage('common_close')}
+								onClick={(e) => {
+									e.stopPropagation();
+									closeHandler();
+								}}
+								onPointerDown={(e) => {
+									e.stopPropagation();
+								}}
+							>
+								✕
+							</button>
+						</div>
+						{content}
+					</div>
 				</Modal>
 			</div>
 		);

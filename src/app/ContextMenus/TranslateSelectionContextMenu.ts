@@ -1,6 +1,6 @@
 import browser, { Menus, Tabs } from 'webextension-polyfill';
 
-import { isFirefox } from '../../lib/browser';
+import { isFirefox, isMobileBrowser } from '../../lib/browser';
 import { isValidBrowserTabId } from '../../lib/browser/tabs';
 import { getMessage } from '../../lib/language';
 import { translateSelectedText } from '../../requests/contentscript/translateSelectedText';
@@ -11,22 +11,42 @@ export class TranslateSelectionContextMenu {
 
 	public enable() {
 		if (this.isEnabled) return;
+
+		const contextMenus = browser.contextMenus as any;
+		if (typeof contextMenus?.create !== 'function') return;
+
 		this.isEnabled = true;
 
-		browser.contextMenus.onClicked.addListener(this.onClicked);
-		browser.contextMenus.create({
-			id: this.menuId,
-			contexts: ['selection'],
-			title: getMessage('contextMenu_translateSelectedText'),
-			...(isFirefox() ? { viewTypes: ['tab'] } : {}),
-		});
+		try {
+			contextMenus.onClicked?.addListener?.(this.onClicked);
+			contextMenus.create({
+				id: this.menuId,
+				contexts: ['selection'],
+				title: getMessage('contextMenu_translateSelectedText'),
+				...(isFirefox() && !isMobileBrowser() ? { viewTypes: ['tab'] } : {}),
+			});
+		} catch (error) {
+			this.isEnabled = false;
+			console.warn(
+				'[TranslateSelectionContextMenu] failed to enable context menu',
+				error,
+			);
+		}
 	}
 	public disable() {
 		if (!this.isEnabled) return;
 		this.isEnabled = false;
 
-		browser.contextMenus.onClicked.removeListener(this.onClicked);
-		browser.contextMenus.remove(this.menuId);
+		const contextMenus = browser.contextMenus as any;
+		try {
+			contextMenus?.onClicked?.removeListener?.(this.onClicked);
+			contextMenus?.remove?.(this.menuId);
+		} catch (error) {
+			console.warn(
+				'[TranslateSelectionContextMenu] failed to disable context menu',
+				error,
+			);
+		}
 	}
 
 	private readonly onClicked = (info: Menus.OnClickData, tab: Tabs.Tab | undefined) => {

@@ -2,7 +2,7 @@ import { createEvent, createStore, Store } from 'effector';
 import browser from 'webextension-polyfill';
 
 import { getDefaultConfig } from '../config';
-import { isBackgroundContext, isChromium, isFirefox } from '../lib/browser';
+import { isChromium } from '../lib/browser';
 import { getAllTabs } from '../lib/browser/tabs';
 import { TextTranslatorStorage } from '../pages/popup/tabs/TextTranslator/TextTranslator.utils/TextTranslatorStorage';
 import { clearCache } from '../requests/backend/clearCache';
@@ -85,12 +85,15 @@ export class App {
 		// Setup sandboxed iframes
 		if (isChromium()) {
 			// Currently `offscreen` API is non standard, so we cast type
-			const offscreen = (globalThis as any).chrome.offscreen;
+			const offscreen = (globalThis as any).chrome?.offscreen;
+			if (typeof offscreen?.createDocument !== 'function') {
+				return;
+			}
 
 			// We may have only one offscreen document, but we need more,
 			// so we create only one "main" document, that creates embedded iframes
 			try {
-				offscreen.createDocument({
+				await offscreen.createDocument({
 					url: 'offscreen-documents/main/main.html',
 					reasons: ['IFRAME_SCRIPTING', 'MATCH_MEDIA'],
 					justification:
@@ -98,10 +101,15 @@ export class App {
 				});
 			} catch (error) {
 				if (
-					!(error instanceof Error) ||
-					!error.message.startsWith('Only a single offscreen')
-				)
-					throw error;
+					error instanceof Error &&
+					error.message.startsWith('Only a single offscreen')
+				) {
+					return;
+				}
+				console.warn(
+					'[App] offscreen document unavailable; continuing without it',
+					error,
+				);
 			}
 		} else {
 			customTranslatorsFactory();
@@ -109,16 +117,13 @@ export class App {
 	}
 
 	private async setupRequestHandlers() {
-		// TODO: debug this condition and remove or move on top
-		// Prevent run it again on other pages, such as options page
-		if (!isFirefox() || isBackgroundContext()) {
-			requestHandlers.forEach((factory) => {
-				factory({
-					config: this.config,
-					backgroundContext: this.background,
-				});
+		// App is only instantiated in the background script, always register request handlers
+		requestHandlers.forEach((factory) => {
+			factory({
+				config: this.config,
+				backgroundContext: this.background,
 			});
-		}
+		});
 	}
 
 	private async handleConfigUpdates() {
@@ -165,24 +170,32 @@ export class App {
 		if (details === null) return;
 
 		// Inject content scripts for chrome, so selection translate works just after install
-		if (isChromium()) {
-			const tabs = await getAllTabs();
-			tabs.forEach((tab) => {
-				if (tab.status === 'unloaded') return;
+		if (isChromium() && typeof browser.scripting?.executeScript === 'function') {
+			try {
+				const tabs = await getAllTabs();
+				tabs.forEach((tab) => {
+					if (tab.status === 'unloaded') return;
 
-				// Ignore special URLs
-				if (
-					!tab.url ||
-					tab.url.startsWith('chrome://') ||
-					tab.url.startsWith('https://chrome.google.com')
-				)
-					return;
+					// Ignore special URLs
+					if (
+						!tab.url ||
+						tab.url.startsWith('chrome://') ||
+						tab.url.startsWith('https://chrome.google.com')
+					)
+						return;
 
-				browser.scripting.executeScript({
-					target: { tabId: tab.id },
-					files: ['contentscript.js'],
+					browser.scripting
+						.executeScript({
+							target: { tabId: tab.id },
+							files: ['contentscript.js'],
+						})
+						.catch(() => {
+							// Soft-fail for tabs that disallow injection (e.g. internal browser tabs on mobile)
+						});
 				});
-			});
+			} catch (error) {
+				console.warn('[App] failed to inject content script on install', error);
+			}
 		}
 	};
 }
