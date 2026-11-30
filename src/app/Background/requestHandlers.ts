@@ -12,6 +12,7 @@ import { getRecentUsedLanguagesFactory } from '../../requests/backend/recentUsed
 import { resetConfigFactory } from '../../requests/backend/resetConfig';
 import { setConfigFactory } from '../../requests/backend/setConfig';
 import { suggestLanguageFactory } from '../../requests/backend/suggestLanguage';
+import { summarizePageFactory } from '../../requests/backend/summarizePage';
 import { forcePushWebDAVRemoteFactory } from '../../requests/backend/sync/forcePushWebDAVRemote';
 import { getWebDAVSyncStatusFactory } from '../../requests/backend/sync/getWebDAVSyncStatus';
 import { syncWebDAVNowFactory } from '../../requests/backend/sync/syncWebDAVNow';
@@ -34,6 +35,7 @@ import { updateConfigFactory } from '../../requests/backend/updateConfig';
 export const requestHandlers = [
 	translateFactory,
 	checkGrammarFactory,
+	summarizePageFactory,
 	suggestLanguageFactory,
 	getTranslatorFeaturesFactory,
 	getUserLanguagePreferencesFactory,

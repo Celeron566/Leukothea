@@ -121,6 +121,13 @@ export const AppConfig = type.type({
 	popup: type.type({
 		rememberLastTab: type.boolean,
 	}),
+	summarizePage: type.type({
+		enabled: type.boolean,
+		/**
+		 * System prompt template for page summarization. Supports `{language}` placeholder.
+		 */
+		prompt: type.string,
+	}),
 	history: type.type({
 		enabled: type.boolean,
 	}),

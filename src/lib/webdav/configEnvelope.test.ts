@@ -46,6 +46,24 @@ describe('configEnvelope', () => {
 		if (!parsed.ok) return;
 		expect(parsed.envelope.config.sync.webdav.syncSecrets).toBe(false);
 	});
+
+	test('parse accepts legacy config missing summarizePage (defaults enabled true and default prompt)', () => {
+		const config = JSON.parse(JSON.stringify(defaultConfig)) as any;
+		delete config.summarizePage;
+		const text = JSON.stringify({
+			version: 1,
+			updatedAt: 1,
+			extensionVersion: '8.0.2',
+			config,
+		});
+		const parsed = parseEnvelope(text);
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.envelope.config.summarizePage.enabled).toBe(true);
+		expect(parsed.envelope.config.summarizePage.prompt).toBe(
+			defaultConfig.summarizePage.prompt,
+		);
+	});
 });
 
 describe('decideSyncAction', () => {

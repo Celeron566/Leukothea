@@ -3,6 +3,7 @@ import { combine, createEffect, createEvent, createStore, sample, Store } from '
 import { getPageLanguage } from '../../lib/browser';
 import { AppConfigType } from '../../types/runtime';
 
+import { PageSummarizerManager } from './PageSummarizer/PageSummarizerManager';
 import { QuickGrammarCheckManager } from './QuickGrammarChecker/QuickGrammarCheckManager';
 import { QuickInputManager } from './QuickInputTranslator/QuickInputManager';
 import { SelectTranslatorController } from './SelectTranslator/SelectTranslatorController';
@@ -56,9 +57,14 @@ export class PageTranslationContext {
 
 	private quickInputManager: QuickInputManager | null = null;
 	private quickGrammarCheckManager: QuickGrammarCheckManager | null = null;
+	private pageSummarizerManager: PageSummarizerManager | null = null;
 
 	public getTextTranslator() {
 		return this.controllers.selectTranslator;
+	}
+
+	public getPageSummarizer() {
+		return this.pageSummarizerManager;
 	}
 
 	public async start() {
@@ -104,6 +110,13 @@ export class PageTranslationContext {
 			$quickGrammarCheckState,
 		);
 		this.quickGrammarCheckManager.start();
+
+		// Page summarizer modal (triggered via context menu)
+		const $pageSummarizerState = this.$config.map((config) => ({
+			themeMode: config.themeMode,
+		}));
+		this.pageSummarizerManager = new PageSummarizerManager($pageSummarizerState);
+		this.pageSummarizerManager.start();
 
 		// Detect page language for selection translator fallbacks
 		const $docReadyState = createStore(document.readyState);

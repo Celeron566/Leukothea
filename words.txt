@@ -1,4 +1,5 @@
 childs
+contentinfo
 Contentscript
 Customizer
 dictory

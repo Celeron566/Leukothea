@@ -7,6 +7,7 @@ import {
 	getMessage,
 } from '../../../../lib/language';
 import { DEFAULT_LLM_PROMPT } from '../../../../lib/translators/llm/LLMTranslator';
+import { DEFAULT_SUMMARIZE_PAGE_PROMPT } from '../../../../lib/translators/llm/summarizePagePrompt';
 import { capitalizeString } from '../../../../lib/utils';
 
 import { OptionsGroup } from '../OptionsTree/OptionsTree';
@@ -538,6 +539,29 @@ export const generateTree = ({
 						text: getMessage(
 							'settings_option_textTranslator_suggestLanguageAlways',
 						),
+					},
+				},
+			],
+		},
+
+		{
+			title: getMessage('settings_option_summarizePage'),
+			groupContent: [
+				{
+					description: getMessage('settings_option_summarizePage_enable_desc'),
+					path: 'summarizePage.enabled',
+					optionContent: {
+						type: 'Checkbox',
+						text: getMessage('settings_option_summarizePage_enable'),
+					},
+				},
+				{
+					title: getMessage('settings_option_summarizePage_prompt'),
+					description: getMessage('settings_option_summarizePage_prompt_desc'),
+					path: 'summarizePage.prompt',
+					optionContent: {
+						type: 'InputTextarea',
+						placeholder: DEFAULT_SUMMARIZE_PAGE_PROMPT,
 					},
 				},
 			],

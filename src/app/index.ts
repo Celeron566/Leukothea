@@ -11,6 +11,7 @@ import { AppConfigType } from '../types/runtime';
 import { Background } from './Background';
 import { requestHandlers } from './Background/requestHandlers';
 import { ConfigStorage, ObservableAsyncStorage } from './ConfigStorage/ConfigStorage';
+import { SummarizePageContextMenu } from './ContextMenus/SummarizePageContextMenu';
 import { TranslateSelectionContextMenu } from './ContextMenus/TranslateSelectionContextMenu';
 import { migrateAll } from './migrations/migrationsList';
 
@@ -150,7 +151,7 @@ export class App {
 				}
 			});
 
-		// Configure context menu
+		// Configure context menus
 		const translateSelectionContextMenu = new TranslateSelectionContextMenu();
 		$appConfig
 			.map((config) => config.selectTranslator.enabled)
@@ -159,6 +160,17 @@ export class App {
 					translateSelectionContextMenu.enable();
 				} else {
 					translateSelectionContextMenu.disable();
+				}
+			});
+
+		const summarizePageContextMenu = new SummarizePageContextMenu();
+		$appConfig
+			.map((config) => config.summarizePage.enabled)
+			.watch((isEnabled) => {
+				if (isEnabled) {
+					summarizePageContextMenu.enable();
+				} else {
+					summarizePageContextMenu.disable();
 				}
 			});
 	}

@@ -45,6 +45,9 @@
 	"contextMenu_disablePageTranslation": {
 		"message": "Stop page translation"
 	},
+	"contextMenu_summarizePage": {
+		"message": "Summarize this page"
+	},
 	"contextMenu_translatePage": {
 		"message": "Translate page"
 	},
@@ -903,5 +906,44 @@
 	},
 	"quickGrammarCheck_copied": {
 		"message": "Copied!"
+	},
+	"settings_option_summarizePage": {
+		"message": "Page summary"
+	},
+	"settings_option_summarizePage_enable": {
+		"message": "Enable page summary in context menu"
+	},
+	"settings_option_summarizePage_enable_desc": {
+		"message": "Add an option to summarize the current web page in the right-click context menu"
+	},
+	"settings_option_summarizePage_prompt": {
+		"message": "System prompt"
+	},
+	"settings_option_summarizePage_prompt_desc": {
+		"message": "Instructions sent to the model when summarizing a page. Use {language} as a placeholder for Your language. Leave empty to restore the default prompt"
+	},
+	"summarizePage_title": {
+		"message": "Page summary"
+	},
+	"summarizePage_loading": {
+		"message": "Summarizing page…"
+	},
+	"summarizePage_emptyPage": {
+		"message": "No readable text found on this page."
+	},
+	"summarizePage_truncatedNote": {
+		"message": "Long page was truncated"
+	},
+	"summarizePage_footerHint": {
+		"message": "Esc or click outside to close"
+	},
+	"summarizePage_poweredBy": {
+		"message": "Summarized by $1",
+		"placeholders": {
+			"provider": {
+				"content": "$1",
+				"example": "OpenCode Zen (big-pickle)"
+			}
+		}
 	}
 }

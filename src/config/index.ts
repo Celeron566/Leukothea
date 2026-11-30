@@ -6,6 +6,7 @@ import {
 	DEFAULT_LLM_MODEL,
 	DEFAULT_LLM_PROMPT,
 } from '../lib/translators/llm/LLMTranslator';
+import { DEFAULT_SUMMARIZE_PAGE_PROMPT } from '../lib/translators/llm/summarizePagePrompt';
 import { AppConfigType } from '../types/runtime';
 
 export const DEFAULT_TRANSLATOR = 'LLMTranslator';
@@ -67,6 +68,10 @@ export const getDefaultConfig = (): AppConfigType => ({
 	},
 	popup: {
 		rememberLastTab: true,
+	},
+	summarizePage: {
+		enabled: true,
+		prompt: DEFAULT_SUMMARIZE_PAGE_PROMPT,
 	},
 	history: {
 		enabled: true,

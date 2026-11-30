@@ -9,7 +9,7 @@ import { ConfigStorageMigration } from '../ConfigStorage.migrations';
 import configVersion1 from './config-v1.json';
 import configVersion3 from './config-v3.json';
 
-const latestVersion = 23;
+const latestVersion = 26;
 
 describe('config migrations', () => {
 	beforeAll(clearAllMocks);

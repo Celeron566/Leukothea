@@ -1,6 +1,7 @@
 import { AppConfig, AppConfigType } from '../../types/runtime';
 
 import { compareSemver } from '../semver';
+import { DEFAULT_SUMMARIZE_PAGE_PROMPT } from '../translators/llm/summarizePagePrompt';
 import { decodeStruct } from '../types';
 
 export const CONFIG_ENVELOPE_VERSION = 1;
@@ -78,6 +79,28 @@ const normalizeRemoteConfigShape = (config: unknown): unknown => {
 		}
 		cfg.sync = sync;
 	}
+
+	const summarizePageRaw = cfg.summarizePage;
+	if (
+		summarizePageRaw == null ||
+		typeof summarizePageRaw !== 'object' ||
+		Array.isArray(summarizePageRaw)
+	) {
+		cfg.summarizePage = {
+			enabled: true,
+			prompt: DEFAULT_SUMMARIZE_PAGE_PROMPT,
+		};
+	} else {
+		const summarizePage = { ...(summarizePageRaw as Record<string, unknown>) };
+		if (typeof summarizePage.enabled !== 'boolean') {
+			summarizePage.enabled = true;
+		}
+		if (typeof summarizePage.prompt !== 'string') {
+			summarizePage.prompt = DEFAULT_SUMMARIZE_PAGE_PROMPT;
+		}
+		cfg.summarizePage = summarizePage;
+	}
+
 	return cfg;
 };
 
