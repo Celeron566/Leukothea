@@ -72,46 +72,12 @@ export class App {
 
 		this.isStarted = true;
 
-		await this.setupOffscreenDocuments();
 		await this.background.start();
 
 		await this.setupRequestHandlers();
 		await this.handleConfigUpdates();
 
 		this.$onInstalledData.watch(this.onInstalled);
-	}
-
-	private async setupOffscreenDocuments() {
-		// Setup sandboxed iframes
-		if (isChromium()) {
-			// Currently `offscreen` API is non standard, so we cast type
-			const offscreen = (globalThis as any).chrome?.offscreen;
-			if (typeof offscreen?.createDocument !== 'function') {
-				return;
-			}
-
-			// We may have only one offscreen document, but we need more,
-			// so we create only one "main" document, that creates embedded iframes
-			try {
-				await offscreen.createDocument({
-					url: 'offscreen-documents/main/main.html',
-					reasons: ['IFRAME_SCRIPTING', 'MATCH_MEDIA'],
-					justification:
-						'Main offscreen document, to run custom translators code in sandbox and listen theme media queries',
-				});
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message.startsWith('Only a single offscreen')
-				) {
-					return;
-				}
-				console.warn(
-					'[App] offscreen document unavailable; continuing without it',
-					error,
-				);
-			}
-		}
 	}
 
 	private async setupRequestHandlers() {

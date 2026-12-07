@@ -9,7 +9,7 @@ import { ConfigStorageMigration } from '../ConfigStorage.migrations';
 import configVersion1 from './config-v1.json';
 import configVersion3 from './config-v3.json';
 
-const latestVersion = 26;
+const latestVersion = 27;
 
 describe('config migrations', () => {
 	beforeAll(clearAllMocks);
@@ -42,6 +42,22 @@ describe('config migrations', () => {
 
 		const { appConfig } = await browser.storage.local.get('appConfig');
 		expect(appConfig).toMatchSnapshot();
+	});
+
+	test('migrate config v26 to v27 normalizes custom TTS and translator modules', async () => {
+		await browser.storage.local.set({
+			appConfig: {
+				...defaultConfig,
+				ttsModule: '#custom:1',
+				translatorModule: '#1',
+			},
+		});
+
+		await ConfigStorageMigration.migrate(26, 27);
+
+		const { appConfig } = await browser.storage.local.get('appConfig');
+		expect((appConfig as AppConfigType).ttsModule).toBe('google');
+		expect((appConfig as AppConfigType).translatorModule).toBe('LLMTranslator');
 	});
 
 	describe(`race condition detection`, () => {

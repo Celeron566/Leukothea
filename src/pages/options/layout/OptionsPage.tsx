@@ -35,7 +35,6 @@ import { getSpeakers } from '../../../requests/backend/tts/getSpeakers';
 import { updateConfig as updateConfigReq } from '../../../requests/backend/updateConfig';
 import { AppConfigType } from '../../../types/runtime';
 
-import { TTSList } from './OptionsPage.components/TTSList/TTSList';
 import { generateTree } from './OptionsPage.utils/generateTree';
 import { OptionsGroup, OptionsTree } from './OptionsTree/OptionsTree';
 import { PageSection } from './PageSection/PageSection';
@@ -69,7 +68,6 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 	const [clearCacheProcess, setClearCacheProcess] = useState<boolean>(false);
 
 	const [ttsModules, setTTSModules] = useState<Record<string, string>>({});
-	const [isTTSModulesWindowOpen, setIsTTSModulesWindowOpen] = useState(false);
 
 	const [llmModels, setLlmModels] = useState<string[]>([]);
 	const [llmModelsLoading, setLlmModelsLoading] = useState(false);
@@ -552,9 +550,6 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 			clearCacheProcess,
 			ttsModules,
 			clearCache,
-			toggleTTSModulesWindow: () => {
-				setIsTTSModulesWindowOpen((value) => !value);
-			},
 			llmModels,
 			llmModelsLoading,
 			llmModelsError,
@@ -671,13 +666,6 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 				<div ref={windowsStackRef} />
 
 				<OptionsModalsContext.Provider value={windowsStackRef}>
-					<TTSList
-						visible={isTTSModulesWindowOpen}
-						onClose={() => {
-							setIsTTSModulesWindowOpen(false);
-						}}
-						updateConfig={updateConfig}
-					/>
 					<Modal
 						visible={webdavCorruptDialogDetail != null}
 						onClose={closeWebdavCorruptDialog}

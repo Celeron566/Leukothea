@@ -23,12 +23,7 @@ import { clearTranslationsFactory } from '../../requests/backend/translations/cl
 import { deleteTranslationFactory } from '../../requests/backend/translations/deleteTranslation';
 import { findTranslationFactory } from '../../requests/backend/translations/findTranslation';
 import { getTranslationsFactory } from '../../requests/backend/translations/getTranslations';
-import { addTranslatorFactory } from '../../requests/backend/translators/addTranslator';
-import { applyTranslatorsFactory } from '../../requests/backend/translators/applyTranslators';
-import { deleteTranslatorFactory } from '../../requests/backend/translators/deleteTranslator';
 import { getAvailableTranslatorsFactory } from '../../requests/backend/translators/getAvailableTranslators';
-import { getTranslatorsFactory } from '../../requests/backend/translators/getTranslators';
-import { updateTranslatorFactory } from '../../requests/backend/translators/updateTranslator';
 import { ttsRequestHandlers } from '../../requests/backend/tts';
 import { updateConfigFactory } from '../../requests/backend/updateConfig';
 
@@ -62,12 +57,6 @@ export const requestHandlers = [
 	findTranslationFactory,
 	getTranslationsFactory,
 	clearTranslationsFactory,
-
-	addTranslatorFactory,
-	deleteTranslatorFactory,
-	updateTranslatorFactory,
-	getTranslatorsFactory,
-	applyTranslatorsFactory,
 
 	getRecentUsedLanguagesFactory,
 	addRecentUsedLanguageFactory,

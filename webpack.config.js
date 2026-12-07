@@ -40,7 +40,6 @@ console.log('WebpackConfig', {
 	isFastBuild,
 });
 
-const offscreenDocuments = ['main', 'translator'];
 const pages = ['popup', 'options', 'dictionary', 'history'];
 
 module.exports = {
@@ -64,12 +63,6 @@ module.exports = {
 	entry: {
 		'background-script': './src/background-script.ts',
 		contentscript: './src/contentscript.tsx',
-		...Object.fromEntries(
-			offscreenDocuments.map((name) => [
-				`offscreen-documents/${name}/${name}`,
-				`./src/offscreen-documents/${name}/${name}.ts`,
-			]),
-		),
 		...Object.fromEntries(
 			pages.map((name) => [
 				`pages/${name}/${name}`,
@@ -131,14 +124,9 @@ module.exports = {
 				},
 
 				// HTML pages
-				...[
-					...offscreenDocuments.map(
-						(name) => `offscreen-documents/${name}/${name}.html`,
-					),
-					...pages.map((name) => `pages/${name}/${name}.html`),
-				].map((file) => ({
-					from: './src/' + file,
-					to: path.join(outputPath, file),
+				...pages.map((file) => ({
+					from: `./src/pages/${file}/${file}.html`,
+					to: path.join(outputPath, `pages/${file}/${file}.html`),
 				})),
 
 				// Resources & locales
@@ -212,13 +200,6 @@ module.exports = {
 						},
 					},
 				],
-			},
-			{
-				test: /\.ttf$/,
-				loader: 'file-loader',
-				options: {
-					publicPath: '/',
-				},
 			},
 			// Animated SVGs (e.g. Loader nyan cat) need raw markup so nested <style>/keyframes survive.
 			// SVGR + SVGO strip animation frames and prefix CSS selectors, which breaks them.

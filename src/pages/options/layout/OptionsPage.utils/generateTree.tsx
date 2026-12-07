@@ -18,7 +18,6 @@ type Options = {
 	clearCacheProcess: boolean;
 	ttsModules: Record<string, string>;
 	clearCache: () => void;
-	toggleTTSModulesWindow: () => void;
 	llmModels: string[];
 	llmModelsLoading: boolean;
 	llmModelsError?: string;
@@ -40,7 +39,6 @@ export const generateTree = ({
 	clearCacheProcess,
 	ttsModules,
 	clearCache,
-	toggleTTSModulesWindow,
 	llmModels,
 	llmModelsLoading,
 	llmModelsError,
@@ -289,15 +287,6 @@ export const generateTree = ({
 								})),
 							},
 						},
-				{
-					title: getMessage('settings_option_ttsCustomModules'),
-					description: getMessage('settings_option_ttsCustomModules_desc'),
-					optionContent: {
-						type: 'Button',
-						text: getMessage('settings_option_ttsCustomModules_button'),
-						action: toggleTTSModulesWindow,
-					},
-				},
 			],
 		},
 		{
