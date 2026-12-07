@@ -1,4 +1,4 @@
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { clearAllMocks } from '../../../../../../lib/tests';
 

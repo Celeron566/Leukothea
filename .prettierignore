@@ -1,6 +1,7 @@
 # directories
 node_modules
 **/build
+.wxt
 modules
 test
 thirdparty

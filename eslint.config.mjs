@@ -73,7 +73,7 @@ export default tseslint.config(
 			'import/no-useless-path-segments': ['error', { noUselessIndex: true }],
 			'import/no-unresolved': [
 				'error',
-				{ ignore: ['^vitest/config'] },
+				{ ignore: ['^vitest/config', '^wxt/'] },
 			],
 			'import/export': 'off',
 			'import/namespace': 'warn',

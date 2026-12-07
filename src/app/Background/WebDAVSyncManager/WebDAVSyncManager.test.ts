@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import browser from 'webextension-polyfill';
+import { Browser, browser } from 'wxt/browser';
 
 import { getDefaultConfig } from '../../../config';
 import { clearAllMocks } from '../../../lib/tests';
@@ -89,9 +89,9 @@ const ensureAlarmsMock = () => {
 	const alarms = (
 		browser as unknown as {
 			alarms?: {
-				create: ReturnType<typeof vi.fn>;
-				clear: ReturnType<typeof vi.fn>;
-				onAlarm: { addListener: ReturnType<typeof vi.fn> };
+				create: (...args: unknown[]) => unknown;
+				clear: (...args: unknown[]) => unknown;
+				onAlarm?: { addListener: (...args: unknown[]) => unknown };
 			};
 		}
 	).alarms;
@@ -101,7 +101,24 @@ const ensureAlarmsMock = () => {
 		typeof alarms.create === 'function' &&
 		typeof alarms.clear === 'function'
 	) {
-		return alarms;
+		if (!vi.isMockFunction(alarms.create)) {
+			vi.spyOn(alarms, 'create');
+		}
+		if (!vi.isMockFunction(alarms.clear)) {
+			vi.spyOn(alarms, 'clear');
+		}
+		if (
+			alarms.onAlarm &&
+			typeof alarms.onAlarm.addListener === 'function' &&
+			!vi.isMockFunction(alarms.onAlarm.addListener)
+		) {
+			vi.spyOn(alarms.onAlarm, 'addListener');
+		}
+		return alarms as unknown as {
+			create: ReturnType<typeof vi.fn>;
+			clear: ReturnType<typeof vi.fn>;
+			onAlarm: { addListener: ReturnType<typeof vi.fn> };
+		};
 	}
 
 	const created: Array<{ name: string; info: unknown }> = [];
@@ -179,7 +196,7 @@ describe('WebDAVSyncManager', () => {
 			manifest_version: 3,
 			name: 'leukothea-test',
 			version: '7.0.12',
-		} as browser.Manifest.WebExtensionManifest);
+		} as Browser.runtime.Manifest);
 
 		const initial = configuredConfig();
 		const configStorage = new ConfigStorage(initial);
@@ -329,7 +346,7 @@ describe('WebDAVSyncManager', () => {
 			manifest_version: 3,
 			name: 'leukothea-test',
 			version: '7.0.10',
-		} as browser.Manifest.WebExtensionManifest);
+		} as Browser.runtime.Manifest);
 
 		await setConfigSyncMeta({
 			...defaultConfigSyncMeta(),

@@ -1,0 +1,1 @@
+import '../../pages/dictionary/dictionary';

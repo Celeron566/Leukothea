@@ -1,5 +1,5 @@
 import { isEqual } from 'lodash';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { createSelector } from '../../../lib/effector/createSelector';
 import { compareSemver } from '../../../lib/semver';

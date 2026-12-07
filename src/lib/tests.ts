@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 export const wipeIDB = () => {
 	// For test purposes

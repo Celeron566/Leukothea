@@ -1,5 +1,5 @@
 import { createEvent, createStore, Store } from 'effector';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { updateNotEqualProps } from '../../lib/effector/reducers';
 import { decodeStruct, formatDecodeErrors } from '../../lib/types';

@@ -281,7 +281,7 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 						{getLocalizedNode({
 							messageName: 'history_notification_disabled',
 							slots: {
-								preferences: buildLink(`/pages/options/options.html`),
+								preferences: buildLink(`/options.html`),
 							},
 						})}
 					</Notification>

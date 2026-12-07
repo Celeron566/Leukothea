@@ -1,5 +1,5 @@
 import { TypeOf } from 'io-ts';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { tryDecode, type } from '../../../../../lib/types';
 import { LangCode, LangCodeWithAuto } from '../../../../../types/runtime';

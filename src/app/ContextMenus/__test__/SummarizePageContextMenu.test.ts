@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 vi.mock('../../../requests/contentscript/summarizePage', () => ({
 	summarizePage: vi.fn().mockResolvedValue(undefined),

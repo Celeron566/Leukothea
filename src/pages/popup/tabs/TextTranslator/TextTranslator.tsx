@@ -40,21 +40,21 @@ export const TextTranslator: FC<TextTranslatorProps> = ({ isMobile }) => {
 	const links: HubLink[] = [
 		{
 			id: 'settings',
-			url: '/pages/options/options.html',
+			url: '/options.html',
 			title: getMessage('settings_pageTitle'),
 			description: getMessage('popup_hub_settings_description'),
 			icon: SettingsIcon,
 		},
 		{
 			id: 'history',
-			url: '/pages/history/history.html',
+			url: '/history.html',
 			title: getMessage('history_pageTitle'),
 			description: getMessage('popup_hub_history_description'),
 			icon: HistoryIcon,
 		},
 		{
 			id: 'dictionary',
-			url: '/pages/dictionary/dictionary.html',
+			url: '/dictionary.html',
 			title: getMessage('dictionary_pageTitle'),
 			description: getMessage('popup_hub_dictionary_description'),
 			icon: DictionaryIcon,

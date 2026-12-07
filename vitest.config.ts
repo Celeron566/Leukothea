@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig } from 'vitest/config';
+import { WxtVitest } from 'wxt/testing/vitest-plugin';
 
 const testTargets = (process.env.TEST_TARGETS ?? '').split(',');
 
@@ -10,6 +11,7 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
 	plugins: [
+		WxtVitest(),
 		{
 			name: 'vite-plugin-string-import',
 			enforce: 'pre',

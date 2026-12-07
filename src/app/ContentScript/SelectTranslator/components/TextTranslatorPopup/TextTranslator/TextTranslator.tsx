@@ -1,5 +1,5 @@
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 import { cn } from '@bem-react/classname';
 
 // Components
@@ -161,7 +161,8 @@ export const TextTranslator: FC<TextTranslatorComponentProps> = ({
 					const lastFrom = await browser.storage.local
 						.get('SelectTranslator')
 						.then((store) => {
-							const data = store?.SelectTranslator?.lastFrom;
+							const data = (store as Record<string, any>)?.SelectTranslator
+								?.lastFrom;
 							return typeof data === 'string' ? data : null;
 						});
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { clearAllMocks } from '../../../lib/tests';
 import { ITranslation } from '../../../types/translation/Translation';

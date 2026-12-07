@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import root from 'react-shadow';
-import browser from 'webextension-polyfill';
+
+import { getExtensionURL } from './browser';
 
 // Set position explicitly
 const rootContainerStyles = {
@@ -97,7 +98,7 @@ export class ShadowDOMContainerManager {
 					<link
 						key={path}
 						rel="stylesheet"
-						href={browser.runtime.getURL(path)}
+						href={getExtensionURL(path)}
 						ref={this.bindStyleLink(path)}
 					/>
 				))}

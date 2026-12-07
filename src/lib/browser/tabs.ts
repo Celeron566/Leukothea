@@ -1,4 +1,4 @@
-import browser, { Tabs } from 'webextension-polyfill';
+import { Browser, browser } from 'wxt/browser';
 
 export const getCurrentTab = () => {
 	return browser.tabs
@@ -11,7 +11,7 @@ export const getCurrentTab = () => {
 
 export const getCurrentTabId = () =>
 	getCurrentTab().then((tab) => {
-		const tabId = tab.id;
+		const tabId = tab?.id;
 		return tabId !== undefined ? tabId : Promise.reject(new Error('Invalid tab id'));
 	});
 
@@ -19,7 +19,7 @@ export const getAllTabs = () =>
 	browser.tabs
 		.query({})
 		.then(
-			(tabs): (Tabs.Tab & { id: number })[] =>
+			(tabs): (Browser.tabs.Tab & { id: number })[] =>
 				tabs.filter((tab) => tab.id !== undefined) as any,
 		);
 

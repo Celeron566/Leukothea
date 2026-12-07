@@ -1,4 +1,4 @@
-import browser, { Menus, Tabs } from 'webextension-polyfill';
+import { Browser, browser } from 'wxt/browser';
 
 import { isValidBrowserTabId } from '../../lib/browser/tabs';
 import { getMessage } from '../../lib/language';
@@ -49,7 +49,10 @@ export class SummarizePageContextMenu {
 		}
 	}
 
-	private readonly onClicked = (info: Menus.OnClickData, tab: Tabs.Tab | undefined) => {
+	private readonly onClicked = (
+		info: Browser.contextMenus.OnClickData,
+		tab: Browser.tabs.Tab | undefined,
+	) => {
 		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
 			return;
 

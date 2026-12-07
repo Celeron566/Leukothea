@@ -7,9 +7,9 @@ prepare:
 dev: prepare
 	npm run build:dev
 devChromium: prepare
-	EXT_TARGET=chromium npx webpack-cli -wc ./webpack.config.js
+	EXT_TARGET=chromium npx wxt
 devChrome: prepare
-	EXT_TARGET=chrome npx webpack-cli -wc ./webpack.config.js
+	EXT_TARGET=chrome npx wxt
 
 clean:
 	rm -rf ./build
@@ -24,9 +24,9 @@ buildAll:
 	${DOCKER_COMPOSE} run --rm leukothea make buildChromium
 
 buildChromium:
-	NODE_ENV=production EXT_TARGET=chromium npx webpack-cli -c ./webpack.config.js
+	NODE_ENV=production EXT_TARGET=chromium npx wxt build
 buildChrome:
-	NODE_ENV=production EXT_TARGET=chrome npx webpack-cli -c ./webpack.config.js
+	NODE_ENV=production EXT_TARGET=chrome npx wxt build
 
 packAll:
 	cd build && ../scripts/zipAll.sh

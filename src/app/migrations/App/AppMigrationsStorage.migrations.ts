@@ -1,4 +1,4 @@
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { createMigrationTask } from '../../../lib/migrations/createMigrationTask';
 import { decodeStruct, type } from '../../../lib/types';

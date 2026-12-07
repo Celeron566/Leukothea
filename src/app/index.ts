@@ -1,5 +1,5 @@
 import { createEvent, createStore, Store } from 'effector';
-import browser from 'webextension-polyfill';
+import { Browser, browser } from 'wxt/browser';
 
 import { getDefaultConfig } from '../config';
 import { isChromium } from '../lib/browser';
@@ -15,7 +15,7 @@ import { SummarizePageContextMenu } from './ContextMenus/SummarizePageContextMen
 import { TranslateSelectionContextMenu } from './ContextMenus/TranslateSelectionContextMenu';
 import { migrateAll } from './migrations/migrationsList';
 
-type OnInstalledData = null | browser.Runtime.OnInstalledDetailsType;
+type OnInstalledData = null | Browser.runtime.InstalledDetails;
 
 /**
  * Manage global states and application context
@@ -25,7 +25,7 @@ export class App {
 	 * Run application
 	 */
 	public static async main() {
-		const onInstalled = createEvent<browser.Runtime.OnInstalledDetailsType>();
+		const onInstalled = createEvent<Browser.runtime.InstalledDetails>();
 		browser.runtime.onInstalled.addListener(onInstalled);
 
 		const $onInstalledData = createStore<OnInstalledData>(null);
@@ -162,7 +162,7 @@ export class App {
 					browser.scripting
 						.executeScript({
 							target: { tabId: tab.id },
-							files: ['contentscript.js'],
+							files: ['/content-scripts/content.js'],
 						})
 						.catch(() => {
 							// Soft-fail for tabs that disallow injection (e.g. internal browser tabs on mobile)

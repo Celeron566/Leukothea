@@ -32,7 +32,7 @@ export class QuickInputManager {
 	) {
 		this.$state = $state;
 		this.shadowRoot = new ShadowDOMContainerManager({
-			styles: ['contentscript.css'],
+			styles: ['content-scripts/content.css'],
 		});
 	}
 

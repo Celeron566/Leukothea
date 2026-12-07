@@ -563,7 +563,7 @@ export const generateTree = ({
 					description: getLocalizedNode({
 						messageName: 'settings_option_history_enable_desc',
 						slots: {
-							historyPage: buildLink(`/pages/history/history.html`),
+							historyPage: buildLink(`/history.html`),
 						},
 					}),
 					path: 'history.enabled',

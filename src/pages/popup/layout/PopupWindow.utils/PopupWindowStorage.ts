@@ -1,5 +1,5 @@
 import { TypeOf } from 'io-ts';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { decodeStruct, type } from '../../../../lib/types';
 

@@ -1,5 +1,5 @@
 import { TypeOf } from 'io-ts';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import {
 	MigrationsMap,
@@ -52,7 +52,9 @@ export class AppMigrationsStorage implements MigrationsStorage {
 	};
 
 	private readonly getMigrationsMetaInfo = async () => {
-		const storage = await browser.storage.local.get(this.storageName);
+		const storage = await browser.storage.local.get<Record<string, any>>(
+			this.storageName,
+		);
 		const isMigrationsStorageExist =
 			this.storageName in storage && storage[this.storageName] !== undefined;
 		const migrationsStorageVersion =
@@ -70,9 +72,9 @@ export class AppMigrationsStorage implements MigrationsStorage {
 	private readonly getMigrationsData = async () => {
 		await this.prepareStorage();
 
-		const { [this.storageName]: rawData } = await browser.storage.local.get(
-			this.storageName,
-		);
+		const { [this.storageName]: rawData } = await browser.storage.local.get<
+			Record<string, any>
+		>(this.storageName);
 
 		// Verify data
 		const codec = decodeStruct(migrationsStructure, rawData);

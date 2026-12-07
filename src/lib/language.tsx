@@ -1,6 +1,6 @@
 import React, { ComponentType, FC, ReactNode } from 'react';
 import { isLanguageCodeISO639v1 } from 'anylang/languages';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { capitalizeString } from './utils';
 
@@ -55,7 +55,12 @@ export const getInternationalizedMessage = <T extends unknown = null>(
 	substitutions?: string | string[],
 	emptyResult: T = null as any,
 ) => {
-	const text = browser.i18n.getMessage(messageName, substitutions);
+	const text = (
+		browser.i18n.getMessage as (
+			name: string,
+			substitutions?: string | string[],
+		) => string
+	)(messageName, substitutions);
 	return text.length > 0 ? text : emptyResult;
 };
 

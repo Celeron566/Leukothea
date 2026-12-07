@@ -1,6 +1,9 @@
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import { detectLanguage, isValidLanguage } from '../language';
+
+export const getExtensionURL = (path: string): string =>
+	browser.runtime.getURL(path as Parameters<typeof browser.runtime.getURL>[0]);
 
 /**
  * Helper to detect platform
@@ -17,7 +20,7 @@ export const isMobileBrowser = () => {
 export const injectStyles = (paths: string[], parent?: Node) => {
 	paths.forEach((path) => {
 		const link = document.createElement('link');
-		link.href = browser.runtime.getURL(path);
+		link.href = getExtensionURL(path);
 		link.rel = 'stylesheet';
 		(parent !== undefined ? parent : document.head).appendChild(link);
 	});
@@ -60,15 +63,22 @@ export const isBackgroundContext = () => {
 	try {
 		const currentUrl = new URL(location.href);
 		const currentPath = currentUrl.pathname.replace(/^\/+/, '');
-		const expectedUrl = new URL(browser.runtime.getURL('background-script.js'));
+		const expectedUrl = new URL(getExtensionURL('/background.js'));
 		return expectedUrl.pathname.replace(/^\/+/, '') === currentPath;
 	} catch {
 		return false;
 	}
 };
 
-const extensionHostname = new URL(browser.runtime.getURL('')).host;
-export const isExtensionContext = location.host === extensionHostname;
+const extensionHostname = (() => {
+	try {
+		return new URL(getExtensionURL('')).host;
+	} catch {
+		return '';
+	}
+})();
+export const isExtensionContext =
+	typeof location !== 'undefined' && location.host === extensionHostname;
 
 /**
  * By default detect lang by meta, but while `detectByContent` is `true` its try detect lang by content

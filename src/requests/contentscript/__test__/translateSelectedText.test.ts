@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import browser from 'webextension-polyfill';
+import { browser } from 'wxt/browser';
 
 import {
 	translateSelectedText,
@@ -9,7 +9,21 @@ import {
 describe('translateSelectedText tab request', () => {
 	let cleanup: (() => void) | null = null;
 	const mockTranslateSelectedText = vi.fn();
-	let messageListener: ((message: any, sender: any) => any) | null = null;
+	let messageListener:
+		| ((
+				message: any,
+				sender: any,
+				sendResponse: (response?: any) => void,
+		  ) => boolean | undefined)
+		| null = null;
+
+	const dispatchToListener = (message: unknown) =>
+		new Promise<{ keepOpen: boolean | undefined; response: unknown }>((resolve) => {
+			let keepOpen: boolean | undefined;
+			keepOpen = messageListener!(message, {} as any, (response: unknown) => {
+				resolve({ keepOpen, response });
+			});
+		});
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -60,29 +74,39 @@ describe('translateSelectedText tab request', () => {
 
 	it('handles message event without payload and passes undefined', async () => {
 		expect(messageListener).not.toBeNull();
-		await messageListener!(
-			{ action: 'translateSelectedText', data: undefined },
-			{} as any,
-		);
+		const { keepOpen, response } = await dispatchToListener({
+			action: 'translateSelectedText',
+			data: undefined,
+		});
+		expect(keepOpen).toBe(true);
+		expect(response).toEqual({ __leukotheaRpc: 'ok', data: undefined });
 		expect(mockTranslateSelectedText).toHaveBeenCalledWith(undefined);
 	});
 
 	it('handles message event with text payload and passes text', async () => {
 		expect(messageListener).not.toBeNull();
-		await messageListener!(
-			{ action: 'translateSelectedText', data: { text: 'selected text sample' } },
-			{} as any,
-		);
+		const { keepOpen, response } = await dispatchToListener({
+			action: 'translateSelectedText',
+			data: { text: 'selected text sample' },
+		});
+		expect(keepOpen).toBe(true);
+		expect(response).toEqual({ __leukotheaRpc: 'ok', data: undefined });
 		expect(mockTranslateSelectedText).toHaveBeenCalledWith('selected text sample');
 	});
 
 	it('rejects invalid payload types', async () => {
 		expect(messageListener).not.toBeNull();
-		await expect(
-			messageListener!(
-				{ action: 'translateSelectedText', data: { text: 12345 } },
-				{} as any,
-			),
-		).rejects.toThrow();
+		const { keepOpen, response } = await dispatchToListener({
+			action: 'translateSelectedText',
+			data: { text: 12345 },
+		});
+		expect(keepOpen).toBe(true);
+		expect(response).toMatchObject({
+			__leukotheaRpc: 'err',
+			error: {
+				name: 'TypeError',
+				message: expect.stringContaining('Invalid type'),
+			},
+		});
 	});
 });

@@ -5,14 +5,14 @@ const addRandomDelaysForMethods = (object, methods) => {
 
 	return new Proxy(object, {
 		get(target, prop) {
-			const object = target[prop];
-			if (typeof object !== 'function') return object;
+			const member = target[prop];
+			if (typeof member !== 'function') return member;
 
 			const isNeedDelay = methods.includes(prop);
 
 			return (...args) => {
 				if (!isNeedDelay) {
-					return object(...args);
+					return member.apply(target, args);
 				}
 
 				return Promise.resolve().then(async () => {
@@ -20,7 +20,7 @@ const addRandomDelaysForMethods = (object, methods) => {
 
 					await new Promise((res) => setTimeout(res, delay));
 
-					return object(...args);
+					return member.apply(target, args);
 				});
 			};
 		},

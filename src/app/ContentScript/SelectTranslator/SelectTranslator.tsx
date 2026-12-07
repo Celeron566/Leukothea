@@ -271,7 +271,7 @@ export class SelectTranslator {
 	};
 
 	private readonly shadowRoot = new ShadowDOMContainerManager({
-		styles: ['contentscript.css'],
+		styles: ['content-scripts/content.css'],
 	});
 
 	public start() {
