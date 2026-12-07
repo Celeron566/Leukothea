@@ -1,7 +1,9 @@
-import { ITranslationEntry } from '../../requests/backend/translations/data';
-import { TranslationType } from '../../types/translation/Translation';
+import { z } from 'zod';
 
-import { decodeStruct, type } from '../types';
+import { ITranslationEntry } from '../../app/Background/Dictionary/data';
+import { TranslationSchema } from '../../types/translation/Translation';
+
+import { decodeStruct } from '../types';
 import { compressGzip, decodePayload } from './compression';
 
 export const DICTIONARY_ENVELOPE_VERSION = 1;
@@ -22,19 +24,19 @@ export type ParseDictionaryEnvelopeResult =
 	| { ok: true; envelope: DictionaryEnvelope }
 	| { ok: false; error: string; extensionVersion?: string; updatedAt?: number };
 
-export const DictionaryEnvelopeEntryType = type.intersection([
-	type.type({
-		translation: TranslationType,
-		timestamp: type.number,
-	}),
-	type.partial({
-		translator: type.union([type.string, type.undefined]),
-		deletedAt: type.union([type.number, type.null, type.undefined]),
-		updatedAt: type.union([type.number, type.undefined]),
-	}),
-]);
+export const DictionaryEnvelopeEntrySchema = z
+	.object({
+		translation: TranslationSchema,
+		timestamp: z.number(),
+		translator: z.string().optional(),
+		deletedAt: z.union([z.number(), z.null()]).optional(),
+		updatedAt: z.number().optional(),
+	})
+	.describe('DictionaryEnvelopeEntry');
 
-const DictionaryEnvelopeEntriesType = type.array(DictionaryEnvelopeEntryType);
+export const DictionaryEnvelopeEntryType = DictionaryEnvelopeEntrySchema;
+
+const DictionaryEnvelopeEntriesSchema = z.array(DictionaryEnvelopeEntrySchema);
 
 /**
  * Serialize dictionary entries into the remote envelope JSON string.
@@ -68,7 +70,7 @@ export const serializeDictionaryEnvelopeGzip = async (
 
 /**
  * Parse remote dictionary envelope (string, plain UTF-8 bytes, or gzipped bytes)
- * and validate entries with io-ts.
+ * and validate entries with Zod.
  */
 export const parseDictionaryEnvelope = async (
 	input: string | ArrayBufferView | ArrayBufferLike,
@@ -122,7 +124,7 @@ export const parseDictionaryEnvelope = async (
 		};
 	}
 
-	const decoded = decodeStruct(DictionaryEnvelopeEntriesType, obj.entries);
+	const decoded = decodeStruct(DictionaryEnvelopeEntriesSchema, obj.entries);
 	if (decoded.errors !== null) {
 		return {
 			ok: false,

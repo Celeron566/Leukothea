@@ -1,16 +1,16 @@
-import { TypeOf } from 'io-ts';
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
-import { decodeStruct, type } from '../../../../lib/types';
+import { decodeStruct } from '../../../../lib/types';
 
-const storageStruct = type.type({
+const storageStruct = z.object({
 	/**
 	 * Map where key is tabs set hash and value is active tab ID
 	 */
-	activeTab: type.record(type.string, type.string),
+	activeTab: z.record(z.string(), z.string()),
 });
 
-type StorageType = TypeOf<typeof storageStruct>;
+type StorageType = z.infer<typeof storageStruct>;
 
 export class PopupWindowStorage {
 	public getActiveTab = async (tabsSetHash: string) => {

@@ -1,33 +1,27 @@
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
-import { decodeStruct, type } from '../../../lib/types';
+import { decodeStruct } from '../../../lib/types';
 import {
 	DEFAULT_TOMBSTONE_TTL_MS,
 	DictionaryTombstone,
 	getTranslationKey,
 } from '../../../lib/webdav/dictionaryMerge';
-import { ITranslation, TranslationType } from '../../../types/translation/Translation';
+import { ITranslation, TranslationSchema } from '../../../types/translation/Translation';
 
 export const DICTIONARY_TOMBSTONES_KEY = 'dictionaryTombstones';
 
 export type { DictionaryTombstone };
 export type DictionaryTombstonesRecord = Record<string, DictionaryTombstone>;
 
-const DictionaryTombstoneCodec = type.intersection([
-	type.type({
-		translation: TranslationType,
-		timestamp: type.number,
-		deletedAt: type.number,
-	}),
-	type.partial({
-		translator: type.union([type.string, type.undefined]),
-	}),
-]);
+const DictionaryTombstoneCodec = z.object({
+	translation: TranslationSchema,
+	timestamp: z.number(),
+	deletedAt: z.number(),
+	translator: z.string().optional(),
+});
 
-const DictionaryTombstonesRecordCodec = type.record(
-	type.string,
-	DictionaryTombstoneCodec,
-);
+const DictionaryTombstonesRecordCodec = z.record(z.string(), DictionaryTombstoneCodec);
 
 let dictionaryTombstonesWriteChain: Promise<unknown> = Promise.resolve();
 

@@ -31,14 +31,7 @@ export class ConfigStorage implements AsyncStorage<AppConfigType> {
 
 		const configCodec = decodeStruct(AppConfig, data);
 		if (configCodec.errors !== null) {
-			const details = formatDecodeErrors(
-				configCodec.errors.map((error) => ({
-					key: error.key,
-					value: error.value,
-					typeName: error.type.name,
-					message: error.message,
-				})),
-			);
+			const details = formatDecodeErrors(configCodec.errors);
 			console.error('Invalid config', { data, errors: configCodec.errors });
 			throw new Error(`Invalid config: ${details}`);
 		}

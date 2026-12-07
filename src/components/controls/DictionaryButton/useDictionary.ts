@@ -4,13 +4,15 @@ import { isEqual } from 'lodash';
 
 import { isExtensionContext } from '../../../lib/browser';
 import {
+	addTranslation,
+	deleteTranslation,
+	findTranslation,
+} from '../../../messaging/client';
+import {
 	onClearDictionary,
 	onDictionaryEntryAdd,
 	onDictionaryEntryDelete,
-} from '../../../requests/backend/translations';
-import { addTranslation } from '../../../requests/backend/translations/addTranslation';
-import { deleteTranslation } from '../../../requests/backend/translations/deleteTranslation';
-import { findTranslation } from '../../../requests/backend/translations/findTranslation';
+} from '../../../messaging/events';
 import { ITranslation } from '../../../types/translation/Translation';
 
 export const useDictionary = (translation: ITranslation | null) => {

@@ -20,19 +20,20 @@ import { useToastMessages } from '../../../components/primitives/ToastMessages/u
 import { isMobileBrowser } from '../../../lib/browser';
 import { openFileDialog, readAsText, saveFile } from '../../../lib/files';
 import { getMessage } from '../../../lib/language';
-// Requests
-import { clearCache as clearCacheReq } from '../../../requests/backend/clearCache';
-import { getConfig } from '../../../requests/backend/getConfig';
-import { listLLMModels } from '../../../requests/backend/llm/listLLMModels';
-import { ping } from '../../../requests/backend/ping';
-import { resetConfig as resetConfigReq } from '../../../requests/backend/resetConfig';
-import { setConfig as setConfigReq } from '../../../requests/backend/setConfig';
-import { forcePushWebDAVRemote } from '../../../requests/backend/sync/forcePushWebDAVRemote';
-import { getWebDAVSyncStatus } from '../../../requests/backend/sync/getWebDAVSyncStatus';
-import { syncWebDAVNow as syncWebDAVNowReq } from '../../../requests/backend/sync/syncWebDAVNow';
-import { testWebDAVConnection } from '../../../requests/backend/sync/testWebDAVConnection';
-import { getSpeakers } from '../../../requests/backend/tts/getSpeakers';
-import { updateConfig as updateConfigReq } from '../../../requests/backend/updateConfig';
+import {
+	clearCache as clearCacheReq,
+	forcePushWebDAVRemote,
+	getConfig,
+	getSpeakers,
+	getWebDAVSyncStatus,
+	listLLMModels,
+	pingBackend,
+	resetConfig as resetConfigReq,
+	setConfig as setConfigReq,
+	syncWebDAVNow as syncWebDAVNowReq,
+	testWebDAVConnection,
+	updateConfig as updateConfigReq,
+} from '../../../messaging/client';
 import { AppConfigType } from '../../../types/runtime';
 
 import { generateTree } from './OptionsPage.utils/generateTree';
@@ -519,7 +520,7 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 
 	// Init
 	useEffect(() => {
-		ping().then(updateConfig);
+		void pingBackend().then(updateConfig);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

@@ -11,9 +11,7 @@ import { getLanguageNameByCode, getMessage } from '../../../lib/language';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
-import { getConfig } from '../../../requests/backend/getConfig';
-import { translate } from '../../../requests/backend/translate';
-import { getAvailableTranslators } from '../../../requests/backend/translators/getAvailableTranslators';
+import { getAvailableTranslators, getConfig, translate } from '../../../messaging/client';
 import { ITranslation } from '../../../types/translation/Translation';
 
 import './QuickInputPopup.css';

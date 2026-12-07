@@ -1,18 +1,17 @@
-import { type } from '../../lib/types';
+import { z } from 'zod';
 
 /**
  * Object contains translation data
  */
-export type ITranslation = {
-	from: string;
-	to: string;
-	originalText: string;
-	translatedText: string;
-};
+export const TranslationSchema = z
+	.object({
+		from: z.string(),
+		to: z.string(),
+		originalText: z.string(),
+		translatedText: z.string(),
+	})
+	.describe('Translation');
 
-export const TranslationType = type.type({
-	from: type.string,
-	to: type.string,
-	originalText: type.string,
-	translatedText: type.string,
-});
+export const TranslationType = TranslationSchema;
+
+export type ITranslation = z.infer<typeof TranslationSchema>;

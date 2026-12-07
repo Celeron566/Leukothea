@@ -1,67 +1,145 @@
-import { createEvent, createStore, Store } from 'effector';
 import { Browser, browser } from 'wxt/browser';
 
 import { getDefaultConfig } from '../config';
 import { isChromium } from '../lib/browser';
 import { getAllTabs } from '../lib/browser/tabs';
+import { sendAppConfigUpdateEvent } from '../messaging/events';
+import { BackgroundProtocol } from '../messaging/protocol';
+import { createBackgroundRpcRouter } from '../messaging/rpc';
 import { TextTranslatorStorage } from '../pages/popup/tabs/TextTranslator/TextTranslator.utils/TextTranslatorStorage';
-import { clearCache } from '../requests/backend/clearCache';
-import { sendAppConfigUpdateEvent } from '../requests/global/appConfigUpdate';
 import { AppConfigType } from '../types/runtime';
 import { Background } from './Background';
-import { requestHandlers } from './Background/requestHandlers';
+import { backgroundHandlers, HandlerContext } from './Background/handlers';
+import { configHandlers } from './Background/handlers/configHandlers';
 import { ConfigStorage, ObservableAsyncStorage } from './ConfigStorage/ConfigStorage';
 import { SummarizePageContextMenu } from './ContextMenus/SummarizePageContextMenu';
 import { TranslateSelectionContextMenu } from './ContextMenus/TranslateSelectionContextMenu';
 import { migrateAll } from './migrations/migrationsList';
 
-type OnInstalledData = null | Browser.runtime.InstalledDetails;
-
 /**
  * Manage global states and application context
  */
 export class App {
+	private static readyPromise: Promise<App> | null = null;
+	private static initialized = false;
+
+	public static getReadyApp(): Promise<App> {
+		if (App.readyPromise === null) {
+			App.readyPromise = App.bootstrap().catch((error) => {
+				// Allow recovery on next wake or request if startup fails
+				App.readyPromise = null;
+				throw error;
+			});
+		}
+
+		return App.readyPromise;
+	}
+
 	/**
-	 * Run application
+	 * Synchronously register all top-level MV3 service worker listeners on startup,
+	 * lazily awaiting `getReadyApp()` inside each handler so no events are lost.
 	 */
-	public static async main() {
-		const onInstalled = createEvent<Browser.runtime.InstalledDetails>();
+	public static init(): () => void {
+		if (App.initialized) {
+			return () => undefined;
+		}
+		App.initialized = true;
+
+		const cleanupRpc = createBackgroundRpcRouter(
+			() => App.getReadyApp().then((app) => app.getHandlerContext()),
+			BackgroundProtocol,
+			backgroundHandlers,
+		);
+
+		const onInstalled = (details: Browser.runtime.InstalledDetails) => {
+			void App.getReadyApp()
+				.then((app) => app.handleInstalled(details))
+				.catch((error) => {
+					console.error('[App] handleInstalled failed', error);
+				});
+		};
 		browser.runtime.onInstalled.addListener(onInstalled);
 
-		const $onInstalledData = createStore<OnInstalledData>(null);
-		$onInstalledData.on(onInstalled, (_, onInstalledData) => onInstalledData);
+		const onContextMenuClick = (
+			info: Browser.contextMenus.OnClickData,
+			tab?: Browser.tabs.Tab,
+		) => {
+			void App.getReadyApp()
+				.then((app) => app.handleContextMenuClick(info, tab))
+				.catch((error) => {
+					console.error('[App] handleContextMenuClick failed', error);
+				});
+		};
+		browser.contextMenus?.onClicked?.addListener(onContextMenuClick);
 
+		const onAlarm = (alarm: Browser.alarms.Alarm) => {
+			void App.getReadyApp()
+				.then((app) => app.handleAlarm(alarm))
+				.catch((error) => {
+					console.error('[App] handleAlarm failed', error);
+				});
+		};
+		browser.alarms?.onAlarm?.addListener(onAlarm);
+
+		// Kick off initialization immediately in the background
+		void App.getReadyApp().catch((error) => {
+			console.error('[App] bootstrap failed', error);
+		});
+
+		return () => {
+			cleanupRpc();
+			browser.runtime.onInstalled.removeListener(onInstalled);
+			browser.contextMenus?.onClicked?.removeListener(onContextMenuClick);
+			browser.alarms?.onAlarm?.removeListener(onAlarm);
+			App.initialized = false;
+			App.readyPromise = null;
+		};
+	}
+
+	private static async bootstrap(): Promise<App> {
 		// Migrate data
 		await migrateAll();
 
 		// Resolve defaults at startup so "Your language" matches the browser.
 		const config = new ConfigStorage(getDefaultConfig());
 		const observableConfig = new ObservableAsyncStorage(config);
-		const background = new Background(observableConfig);
+		const background = new Background(observableConfig, {
+			registerAlarmListener: false,
+		});
 
 		const app = new App({
 			config: observableConfig,
 			background,
-			$onInstalledData,
 		});
 		await app.start();
+		return app;
 	}
 
 	private readonly config: ObservableAsyncStorage<AppConfigType>;
 	private readonly background: Background;
-	private readonly $onInstalledData: Store<OnInstalledData>;
+	private readonly translateSelectionContextMenu = new TranslateSelectionContextMenu({
+		attachListener: false,
+	});
+	private readonly summarizePageContextMenu = new SummarizePageContextMenu({
+		attachListener: false,
+	});
+
 	constructor({
 		config,
 		background,
-		$onInstalledData,
 	}: {
 		config: ObservableAsyncStorage<AppConfigType>;
 		background: Background;
-		$onInstalledData: Store<OnInstalledData>;
 	}) {
 		this.config = config;
 		this.background = background;
-		this.$onInstalledData = $onInstalledData;
+	}
+
+	public getHandlerContext(): HandlerContext {
+		return {
+			config: this.config,
+			backgroundContext: this.background,
+		};
 	}
 
 	private isStarted = false;
@@ -73,22 +151,20 @@ export class App {
 		this.isStarted = true;
 
 		await this.background.start();
-
-		await this.setupRequestHandlers();
 		await this.handleConfigUpdates();
-
-		this.$onInstalledData.watch(this.onInstalled);
 	}
 
-	private async setupRequestHandlers() {
-		// App is only instantiated in the background script, always register request handlers
-		requestHandlers.forEach((factory) => {
-			factory({
-				config: this.config,
-				backgroundContext: this.background,
-			});
-		});
-	}
+	public handleContextMenuClick = (
+		info: Browser.contextMenus.OnClickData,
+		tab?: Browser.tabs.Tab,
+	) => {
+		this.translateSelectionContextMenu.handleClick(info, tab);
+		this.summarizePageContextMenu.handleClick(info, tab);
+	};
+
+	public handleAlarm = (alarm: Browser.alarms.Alarm) => {
+		this.background.getWebDAVSyncManager().handleAlarm(alarm);
+	};
 
 	private async handleConfigUpdates() {
 		const $appConfig = await this.config.getObservableStore();
@@ -103,7 +179,15 @@ export class App {
 			.map((config) => config.scheduler.useCache)
 			.watch((useCache) => {
 				if (!useCache) {
-					clearCache();
+					void Promise.resolve(
+						configHandlers.clearCache(
+							undefined,
+							this.getHandlerContext(),
+							{},
+						),
+					).catch((error: unknown) => {
+						console.error('[App] failed to clear cache', error);
+					});
 				}
 			});
 
@@ -113,35 +197,35 @@ export class App {
 			.map((config) => config.textTranslator.rememberText)
 			.watch((rememberText) => {
 				if (!rememberText) {
-					textTranslatorStorage.forgetText();
+					void textTranslatorStorage.forgetText();
 				}
 			});
 
 		// Configure context menus
-		const translateSelectionContextMenu = new TranslateSelectionContextMenu();
 		$appConfig
 			.map((config) => config.selectTranslator.enabled)
 			.watch((isEnabled) => {
 				if (isEnabled) {
-					translateSelectionContextMenu.enable();
+					this.translateSelectionContextMenu.enable();
 				} else {
-					translateSelectionContextMenu.disable();
+					this.translateSelectionContextMenu.disable();
 				}
 			});
 
-		const summarizePageContextMenu = new SummarizePageContextMenu();
 		$appConfig
 			.map((config) => config.summarizePage.enabled)
 			.watch((isEnabled) => {
 				if (isEnabled) {
-					summarizePageContextMenu.enable();
+					this.summarizePageContextMenu.enable();
 				} else {
-					summarizePageContextMenu.disable();
+					this.summarizePageContextMenu.disable();
 				}
 			});
 	}
 
-	private readonly onInstalled = async (details: OnInstalledData) => {
+	public readonly handleInstalled = async (
+		details: Browser.runtime.InstalledDetails | null,
+	) => {
 		if (details === null) return;
 
 		// Inject content scripts for chrome, so selection translate works just after install

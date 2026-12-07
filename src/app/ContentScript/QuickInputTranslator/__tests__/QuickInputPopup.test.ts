@@ -5,15 +5,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { QuickInputPopup } from '../QuickInputPopup';
 
-vi.mock('../../../../requests/backend/getConfig', () => ({
-	getConfig: vi.fn().mockResolvedValue({}),
-}));
-vi.mock('../../../../requests/backend/translators/getAvailableTranslators', () => ({
-	getAvailableTranslators: vi.fn().mockResolvedValue({}),
-}));
-vi.mock('../../../../requests/backend/translate', () => ({
-	translate: vi.fn().mockResolvedValue(''),
-}));
+vi.mock('../../../../messaging/client', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../../../messaging/client')>();
+	return {
+		...actual,
+		getConfig: vi.fn().mockResolvedValue({}),
+		getAvailableTranslators: vi.fn().mockResolvedValue({}),
+		translate: vi.fn().mockResolvedValue(''),
+	};
+});
 
 describe('QuickInputPopup outside click handling', () => {
 	let container: HTMLDivElement;

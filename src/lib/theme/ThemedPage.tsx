@@ -1,7 +1,7 @@
 import React, { ComponentType, FC, useEffect, useState } from 'react';
 
-import { getConfig } from '../../requests/backend/getConfig';
-import { onAppConfigUpdated } from '../../requests/global/appConfigUpdate';
+import { getConfig } from '../../messaging/client';
+import { onAppConfigUpdated } from '../../messaging/events';
 import { AppConfigType } from '../../types/runtime';
 
 import { ThemeMode } from './themeMode';

@@ -4,8 +4,8 @@ import ReactDOM from 'react-dom';
 import { isMobileBrowser } from '../../lib/browser';
 import { applyRootTheme } from '../../lib/theme/themeMode';
 import { useAppTheme } from '../../lib/theme/useAppTheme';
-import { getConfig } from '../../requests/backend/getConfig';
-import { onAppConfigUpdated } from '../../requests/global/appConfigUpdate';
+import { getConfig } from '../../messaging/client';
+import { onAppConfigUpdated } from '../../messaging/events';
 import { AppConfigType } from '../../types/runtime';
 
 import { PopupWindow } from './layout/PopupWindow';

@@ -105,7 +105,7 @@ const normalizeRemoteConfigShape = (config: unknown): unknown => {
 };
 
 /**
- * Parse remote envelope text and validate nested AppConfig with io-ts.
+ * Parse remote envelope text and validate nested AppConfig with Zod.
  */
 export const parseEnvelope = (text: string): ParseEnvelopeResult => {
 	let raw: unknown;

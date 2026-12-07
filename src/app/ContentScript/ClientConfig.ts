@@ -1,9 +1,8 @@
 import { createEvent, createStore, Store } from 'effector';
 
 import { updateNotEqualProps } from '../../lib/effector/reducers';
-import { getConfig } from '../../requests/backend/getConfig';
-import { ping } from '../../requests/backend/ping';
-import { onAppConfigUpdated } from '../../requests/global/appConfigUpdate';
+import { getConfig, pingBackend } from '../../messaging/client';
+import { onAppConfigUpdated } from '../../messaging/events';
 import { AppConfigType } from '../../types/runtime';
 
 export class ClientConfig {
@@ -15,7 +14,7 @@ export class ClientConfig {
 		if (this.store === null) {
 			// TODO: add deadline
 			// Wait load background script
-			await ping({ delay: 100 });
+			await pingBackend({ delay: 100 });
 
 			const state = await getConfig();
 			this.store = createStore(state);

@@ -2,11 +2,16 @@ import { Browser, browser } from 'wxt/browser';
 
 import { isValidBrowserTabId } from '../../lib/browser/tabs';
 import { getMessage } from '../../lib/language';
-import { summarizePage } from '../../requests/contentscript/summarizePage';
+import { summarizePageInTab } from '../../messaging/client';
 
 export class SummarizePageContextMenu {
 	private readonly menuId = 'summarizePage';
+	private readonly attachListener: boolean;
 	private isEnabled = false;
+
+	constructor(options?: { attachListener?: boolean }) {
+		this.attachListener = options?.attachListener ?? true;
+	}
 
 	public enable() {
 		if (this.isEnabled) return;
@@ -17,7 +22,9 @@ export class SummarizePageContextMenu {
 		this.isEnabled = true;
 
 		try {
-			contextMenus.onClicked?.addListener?.(this.onClicked);
+			if (this.attachListener) {
+				contextMenus.onClicked?.addListener?.(this.onClicked);
+			}
 			contextMenus.create({
 				id: this.menuId,
 				contexts: ['page', 'frame'],
@@ -39,7 +46,9 @@ export class SummarizePageContextMenu {
 
 		const contextMenus = browser.contextMenus as any;
 		try {
-			contextMenus?.onClicked?.removeListener?.(this.onClicked);
+			if (this.attachListener) {
+				contextMenus?.onClicked?.removeListener?.(this.onClicked);
+			}
 			contextMenus?.remove?.(this.menuId);
 		} catch (error) {
 			console.warn(
@@ -49,15 +58,23 @@ export class SummarizePageContextMenu {
 		}
 	}
 
+	public readonly handleClick = (
+		info: Browser.contextMenus.OnClickData,
+		tab: Browser.tabs.Tab | undefined,
+	) => {
+		if (!this.isEnabled) return;
+		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
+			return;
+
+		Promise.resolve(summarizePageInTab(tab.id)).catch((error) => {
+			console.warn('[SummarizePageContextMenu] failed to summarize page', error);
+		});
+	};
+
 	private readonly onClicked = (
 		info: Browser.contextMenus.OnClickData,
 		tab: Browser.tabs.Tab | undefined,
 	) => {
-		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
-			return;
-
-		Promise.resolve(summarizePage(tab.id)).catch((error) => {
-			console.warn('[SummarizePageContextMenu] failed to summarize page', error);
-		});
+		this.handleClick(info, tab);
 	};
 }

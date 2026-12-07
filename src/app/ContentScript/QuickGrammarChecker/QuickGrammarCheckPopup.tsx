@@ -11,9 +11,11 @@ import { replaceLatexArrows } from '../../../lib/simpleMarkdown/parseSimpleMarkd
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
-import { checkGrammar } from '../../../requests/backend/checkGrammar';
-import { getConfig } from '../../../requests/backend/getConfig';
-import { getAvailableTranslators } from '../../../requests/backend/translators/getAvailableTranslators';
+import {
+	checkGrammar,
+	getAvailableTranslators,
+	getConfig,
+} from '../../../messaging/client';
 
 import './QuickGrammarCheckPopup.css';
 

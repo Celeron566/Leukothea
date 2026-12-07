@@ -8,20 +8,20 @@ import { extractPageContent } from '../extractPageContent';
 import { PageSummarizerManager } from '../PageSummarizerManager';
 import { PageSummarizerPopup } from '../PageSummarizerPopup';
 
-vi.mock('../../../../requests/backend/getConfig', () => ({
-	getConfig: vi.fn().mockResolvedValue({
-		translatorModule: 'LLMTranslator',
-		llmTranslator: { model: 'test-model' },
-	}),
-}));
-vi.mock('../../../../requests/backend/translators/getAvailableTranslators', () => ({
-	getAvailableTranslators: vi.fn().mockResolvedValue({}),
-}));
-vi.mock('../../../../requests/backend/summarizePage', () => ({
-	summarizePage: vi.fn().mockResolvedValue('**TL;DR:**\nSummary result.'),
-}));
+vi.mock('../../../../messaging/client', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../../../messaging/client')>();
+	return {
+		...actual,
+		getConfig: vi.fn().mockResolvedValue({
+			translatorModule: 'LLMTranslator',
+			llmTranslator: { model: 'test-model' },
+		}),
+		getAvailableTranslators: vi.fn().mockResolvedValue({}),
+		summarizePage: vi.fn().mockResolvedValue('**TL;DR:**\nSummary result.'),
+	};
+});
 
-import { summarizePage } from '../../../../requests/backend/summarizePage';
+import { summarizePage } from '../../../../messaging/client';
 
 describe('extractPageContent', () => {
 	afterEach(() => {

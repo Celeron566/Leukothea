@@ -23,7 +23,7 @@ import {
 	serializeDictionaryEnvelopeGzip,
 } from '../../../lib/webdav/dictionaryEnvelope';
 import { decompressGzip, isGzip } from '../../../lib/webdav/compression';
-import * as translationsStore from '../../../requests/backend/translations/data';
+import * as translationsStore from '../Dictionary/data';
 
 import {
 	WEBDAV_CONFIG_PATH,

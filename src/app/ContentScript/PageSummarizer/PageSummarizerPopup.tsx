@@ -10,9 +10,11 @@ import { getMessage } from '../../../lib/language';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
-import { getConfig } from '../../../requests/backend/getConfig';
-import { summarizePage } from '../../../requests/backend/summarizePage';
-import { getAvailableTranslators } from '../../../requests/backend/translators/getAvailableTranslators';
+import {
+	getAvailableTranslators,
+	getConfig,
+	summarizePage,
+} from '../../../messaging/client';
 
 import { ExtractedPageContent } from './extractPageContent';
 

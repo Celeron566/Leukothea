@@ -8,7 +8,6 @@ import {
 	createPromiseWithControls,
 	PromiseWithControls,
 } from '../../lib/utils/createPromiseWithControls';
-import { getTranslatorsClasses } from '../../requests/backend/translators';
 import { AppConfigType } from '../../types/runtime';
 
 import { ObservableAsyncStorage } from '../ConfigStorage/ConfigStorage';
@@ -26,6 +25,14 @@ export const embeddedTranslators = {
  */
 export type TranslatorsMap = Record<string, TranslatorConstructor>;
 
+export const getTranslatorsClasses = async (): Promise<TranslatorsMap> => ({
+	...embeddedTranslators,
+});
+
+export type BackgroundOptions = {
+	registerAlarmListener?: boolean;
+};
+
 /**
  * Background features manager
  */
@@ -33,10 +40,15 @@ export class Background {
 	private readonly config: ObservableAsyncStorage<AppConfigType>;
 	private readonly ttsManager;
 	private readonly webdavSyncManager: WebDAVSyncManager;
-	constructor(config: ObservableAsyncStorage<AppConfigType>) {
+	constructor(
+		config: ObservableAsyncStorage<AppConfigType>,
+		options?: BackgroundOptions,
+	) {
 		this.config = config;
 		this.ttsManager = new TTSManager();
-		this.webdavSyncManager = new WebDAVSyncManager(config);
+		this.webdavSyncManager = new WebDAVSyncManager(config, {
+			registerAlarmListener: options?.registerAlarmListener,
+		});
 	}
 
 	private translateManager: TranslatorManager | null = null;

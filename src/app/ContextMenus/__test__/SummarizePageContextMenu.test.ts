@@ -1,11 +1,11 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { browser } from 'wxt/browser';
 
-vi.mock('../../../requests/contentscript/summarizePage', () => ({
-	summarizePage: vi.fn().mockResolvedValue(undefined),
+vi.mock('../../../messaging/client', () => ({
+	summarizePageInTab: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { summarizePage } from '../../../requests/contentscript/summarizePage';
+import { summarizePageInTab } from '../../../messaging/client';
 import { SummarizePageContextMenu } from '../SummarizePageContextMenu';
 
 describe('SummarizePageContextMenu', () => {
@@ -63,7 +63,7 @@ describe('SummarizePageContextMenu', () => {
 
 		clickListener!({ menuItemId: 'summarizePage' }, { id: 42 });
 
-		expect(summarizePage).toHaveBeenCalledWith(42);
+		expect(summarizePageInTab).toHaveBeenCalledWith(42);
 	});
 
 	it('ignores click events for other menu items or invalid tab', () => {
@@ -78,13 +78,13 @@ describe('SummarizePageContextMenu', () => {
 		menu.enable();
 
 		clickListener!({ menuItemId: 'translateText' }, { id: 42 });
-		expect(summarizePage).not.toHaveBeenCalled();
+		expect(summarizePageInTab).not.toHaveBeenCalled();
 
 		clickListener!({ menuItemId: 'summarizePage' }, undefined);
-		expect(summarizePage).not.toHaveBeenCalled();
+		expect(summarizePageInTab).not.toHaveBeenCalled();
 
 		clickListener!({ menuItemId: 'summarizePage' }, { id: -1 });
-		expect(summarizePage).not.toHaveBeenCalled();
+		expect(summarizePageInTab).not.toHaveBeenCalled();
 	});
 
 	it('gracefully handles missing contextMenus API', () => {

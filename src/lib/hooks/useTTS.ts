@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
 
-import { getTTS } from '../../requests/backend/tts/getTTS';
+import { getTTS } from '../../messaging/client';
 
 type PlayerSignal = {
 	active: symbol | null;

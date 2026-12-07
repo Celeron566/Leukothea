@@ -1,20 +1,20 @@
-import { TypeOf } from 'io-ts';
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
 import {
 	MigrationsMap,
 	MigrationsStorage,
 } from '../../../lib/migrations/MigrationsExecutor/MigrationsStorage';
-import { decodeStruct, type } from '../../../lib/types';
+import { decodeStruct } from '../../../lib/types';
 
 import { migrationsForMigrationsStorage } from './AppMigrationsStorage.migrations';
 
-const migrationsStructure = type.type({
-	version: type.number,
-	dataVersions: type.record(type.string, type.number),
+const migrationsStructure = z.object({
+	version: z.number(),
+	dataVersions: z.record(z.string(), z.number()),
 });
 
-type MigrationsData = TypeOf<typeof migrationsStructure>;
+type MigrationsData = z.infer<typeof migrationsStructure>;
 
 export class AppMigrationsStorage implements MigrationsStorage {
 	private readonly storageName = 'migrationsInfo';

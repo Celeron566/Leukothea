@@ -1,157 +1,125 @@
 import { isLanguageCodeISO639v1 } from 'anylang/languages';
-import { TypeOf } from 'io-ts';
+import { z } from 'zod';
 
-import { StringLiteralType, type } from '../lib/types';
+export const ArrayOfStrings = z.array(z.string()).describe('ArrayOfStrings');
 
-export const ArrayOfStrings = new type.Type<string[], string[], unknown>(
-	'ArrayOfStrings',
-	(input: unknown): input is string[] =>
-		Array.isArray(input) && input.every((i) => typeof i === 'string'),
-	(input, context) =>
-		Array.isArray(input) && input.every((i) => typeof i === 'string')
-			? type.success(input)
-			: type.failure(input, context),
-	type.identity,
-);
+export const LangCode = z
+	.string()
+	.refine((input) => isLanguageCodeISO639v1(input), {
+		message: 'Invalid ISO 639-1 language code',
+	})
+	.describe('LangCode');
 
-export const LangCode = new type.Type<string, string, unknown>(
-	'LangCode',
-	(input: unknown): input is string =>
-		typeof input === 'string' && isLanguageCodeISO639v1(input),
-	(input, context) =>
-		typeof input === 'string' && isLanguageCodeISO639v1(input)
-			? type.success(input)
-			: type.failure(input, context),
-	type.identity,
-);
+export const LangCodeWithAuto = z
+	.string()
+	.refine((input) => input === 'auto' || isLanguageCodeISO639v1(input), {
+		message: 'Invalid language code',
+	})
+	.describe('LangCodeWithAuto');
 
-export const LangCodeWithAuto = new type.Type<string, string, unknown>(
-	'LangCodeWithAuto',
-	(input: unknown): input is string =>
-		input === 'auto' || (typeof input === 'string' && isLanguageCodeISO639v1(input)),
-	(input, context) =>
-		input === 'auto' || (typeof input === 'string' && isLanguageCodeISO639v1(input))
-			? type.success(input)
-			: type.failure(input, context),
-	type.identity,
-);
-
-export const AppConfig = type.type({
-	language: type.string,
-	/**
-	 * When set, skip language detection and always translate from this language.
-	 * `null` keeps the normal detect / auto behavior.
-	 */
-	fixedSourceLanguage: type.union([type.null, LangCode]),
-	/**
-	 * UI color scheme: light, dark, or auto (follow system preference).
-	 */
-	themeMode: type.union([
-		StringLiteralType('light'),
-		StringLiteralType('dark'),
-		StringLiteralType('auto'),
-	]),
-	translatorModule: type.string,
-	ttsModule: type.string,
-	/**
-	 * Options for the built-in OpenAI-compatible LLM translator
-	 */
-	llmTranslator: type.type({
-		apiKey: type.string,
-		apiUrl: type.string,
-		model: type.string,
+export const AppConfig = z
+	.object({
+		language: z.string(),
 		/**
-		 * System prompt template. Use `{from}` and `{to}` for language codes, `{title}` for page title.
+		 * When set, skip language detection and always translate from this language.
+		 * `null` keeps the normal detect / auto behavior.
 		 */
-		prompt: type.string,
+		fixedSourceLanguage: z.union([z.null(), LangCode]),
 		/**
-		 * When true, send document.title as extra prompt context to LLM.
+		 * UI color scheme: light, dark, or auto (follow system preference).
 		 */
-		includePageTitle: type.boolean,
-	}),
-	scheduler: type.type({
-		useCache: type.boolean,
-		translateRetryAttemptLimit: type.number,
-		isAllowDirectTranslateBadChunks: type.boolean,
-		directTranslateLength: type.union([type.number, type.null]),
-		translatePoolDelay: type.number,
-		chunkSizeForInstantTranslate: type.union([type.number, type.null]),
-	}),
-	cache: type.type({
-		ignoreCase: type.boolean,
-	}),
-	selectTranslator: type.type({
-		enabled: type.boolean,
-		zIndex: type.union([type.number, type.undefined]),
-		focusOnTranslateButton: type.union([type.boolean, type.undefined]),
-		rememberDirection: type.boolean,
-		modifiers: type.array(
-			type.union([
-				StringLiteralType('ctrlKey'),
-				StringLiteralType('altKey'),
-				StringLiteralType('shiftKey'),
-				StringLiteralType('metaKey'),
-			]),
-		),
-		strictSelection: type.boolean,
-		detectedLangFirst: type.boolean,
-		showOnceForSelection: type.boolean,
-		isUseAutoForDetectLang: type.boolean,
+		themeMode: z.enum(['light', 'dark', 'auto']),
+		translatorModule: z.string(),
+		ttsModule: z.string(),
 		/**
-		 * Hide selection popup when detected language matches "Your language"
+		 * Options for the built-in OpenAI-compatible LLM translator
 		 */
-		skipWhenSameAsUserLanguage: type.boolean,
-		timeoutForHideButton: type.number,
-		/**
-		 * Opacity of the selection TextTranslator popup card (0–1)
-		 */
-		opacity: type.number,
-		mode: type.union([
-			StringLiteralType('popupButton'),
-			StringLiteralType('quickTranslate'),
-			StringLiteralType('contextMenu'),
-		]),
-	}),
-	textTranslator: type.type({
-		rememberText: type.boolean,
-		spellCheck: type.boolean,
-		suggestLanguage: type.boolean,
-		suggestLanguageAlways: type.boolean,
-	}),
-	popup: type.type({
-		rememberLastTab: type.boolean,
-	}),
-	summarizePage: type.type({
-		enabled: type.boolean,
-		/**
-		 * System prompt template for page summarization. Supports `{language}` placeholder.
-		 */
-		prompt: type.string,
-	}),
-	history: type.type({
-		enabled: type.boolean,
-	}),
-	/**
-	 * Multi-device sync settings (WebDAV).
-	 * Syncs AppConfig (`linguist-config.json`) and dictionary (`linguist-dictionary.json`).
-	 * History stays local.
-	 */
-	sync: type.type({
-		webdav: type.type({
-			enabled: type.boolean,
-			/** Base collection URL, e.g. https://nextcloud.example/remote.php/dav/files/user/ */
-			url: type.string,
-			username: type.string,
-			/** Stored plaintext in storage.local (same as llm apiKey). */
-			password: type.string,
+		llmTranslator: z.object({
+			apiKey: z.string(),
+			apiUrl: z.string(),
+			model: z.string(),
 			/**
-			 * When false (default), LLM API key is not synced (push preserves
-			 * remote key; pull keeps local key). WebDAV username/password are
-			 * always local-only regardless of this flag.
+			 * System prompt template. Use `{from}` and `{to}` for language codes, `{title}` for page title.
 			 */
-			syncSecrets: type.boolean,
+			prompt: z.string(),
+			/**
+			 * When true, send document.title as extra prompt context to LLM.
+			 */
+			includePageTitle: z.boolean(),
 		}),
-	}),
-});
+		scheduler: z.object({
+			useCache: z.boolean(),
+			translateRetryAttemptLimit: z.number(),
+			isAllowDirectTranslateBadChunks: z.boolean(),
+			directTranslateLength: z.union([z.number(), z.null()]),
+			translatePoolDelay: z.number(),
+			chunkSizeForInstantTranslate: z.union([z.number(), z.null()]),
+		}),
+		cache: z.object({
+			ignoreCase: z.boolean(),
+		}),
+		selectTranslator: z.object({
+			enabled: z.boolean(),
+			zIndex: z.union([z.number(), z.undefined()]),
+			focusOnTranslateButton: z.union([z.boolean(), z.undefined()]),
+			rememberDirection: z.boolean(),
+			modifiers: z.array(z.enum(['ctrlKey', 'altKey', 'shiftKey', 'metaKey'])),
+			strictSelection: z.boolean(),
+			detectedLangFirst: z.boolean(),
+			showOnceForSelection: z.boolean(),
+			isUseAutoForDetectLang: z.boolean(),
+			/**
+			 * Hide selection popup when detected language matches "Your language"
+			 */
+			skipWhenSameAsUserLanguage: z.boolean(),
+			timeoutForHideButton: z.number(),
+			/**
+			 * Opacity of the selection TextTranslator popup card (0–1)
+			 */
+			opacity: z.number(),
+			mode: z.enum(['popupButton', 'quickTranslate', 'contextMenu']),
+		}),
+		textTranslator: z.object({
+			rememberText: z.boolean(),
+			spellCheck: z.boolean(),
+			suggestLanguage: z.boolean(),
+			suggestLanguageAlways: z.boolean(),
+		}),
+		popup: z.object({
+			rememberLastTab: z.boolean(),
+		}),
+		summarizePage: z.object({
+			enabled: z.boolean(),
+			/**
+			 * System prompt template for page summarization. Supports `{language}` placeholder.
+			 */
+			prompt: z.string(),
+		}),
+		history: z.object({
+			enabled: z.boolean(),
+		}),
+		/**
+		 * Multi-device sync settings (WebDAV).
+		 * Syncs AppConfig (`linguist-config.json`) and dictionary (`linguist-dictionary.json`).
+		 * History stays local.
+		 */
+		sync: z.object({
+			webdav: z.object({
+				enabled: z.boolean(),
+				/** Base collection URL, e.g. https://nextcloud.example/remote.php/dav/files/user/ */
+				url: z.string(),
+				username: z.string(),
+				/** Stored plaintext in storage.local (same as llm apiKey). */
+				password: z.string(),
+				/**
+				 * When false (default), LLM API key is not synced (push preserves
+				 * remote key; pull keeps local key). WebDAV username/password are
+				 * always local-only regardless of this flag.
+				 */
+				syncSecrets: z.boolean(),
+			}),
+		}),
+	})
+	.describe('AppConfig');
 
-export type AppConfigType = TypeOf<typeof AppConfig>;
+export type AppConfigType = z.infer<typeof AppConfig>;

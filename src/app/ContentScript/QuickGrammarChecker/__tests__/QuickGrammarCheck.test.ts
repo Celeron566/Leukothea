@@ -7,15 +7,15 @@ import { createStore } from 'effector';
 import { extractCorrectedText, QuickGrammarCheckPopup } from '../QuickGrammarCheckPopup';
 import { QuickGrammarCheckManager } from '../QuickGrammarCheckManager';
 
-vi.mock('../../../../requests/backend/getConfig', () => ({
-	getConfig: vi.fn().mockResolvedValue({}),
-}));
-vi.mock('../../../../requests/backend/translators/getAvailableTranslators', () => ({
-	getAvailableTranslators: vi.fn().mockResolvedValue({}),
-}));
-vi.mock('../../../../requests/backend/checkGrammar', () => ({
-	checkGrammar: vi.fn().mockResolvedValue(''),
-}));
+vi.mock('../../../../messaging/client', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../../../messaging/client')>();
+	return {
+		...actual,
+		getConfig: vi.fn().mockResolvedValue({}),
+		getAvailableTranslators: vi.fn().mockResolvedValue({}),
+		checkGrammar: vi.fn().mockResolvedValue(''),
+	};
+});
 
 describe('extractCorrectedText', () => {
 	it('extracts corrected text when format is standard with corrections section', () => {

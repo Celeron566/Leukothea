@@ -1,11 +1,11 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { browser } from 'wxt/browser';
 
-vi.mock('../../../requests/contentscript/translateSelectedText', () => ({
+vi.mock('../../../messaging/client', () => ({
 	translateSelectedText: vi.fn(),
 }));
 
-import { translateSelectedText } from '../../../requests/contentscript/translateSelectedText';
+import { translateSelectedText } from '../../../messaging/client';
 import { TranslateSelectionContextMenu } from '../TranslateSelectionContextMenu';
 
 describe('TranslateSelectionContextMenu', () => {

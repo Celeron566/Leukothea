@@ -2,10 +2,9 @@ import React, { FC, useCallback, useEffect, useLayoutEffect, useState } from 're
 import { isEqual } from 'lodash';
 import { cn } from '@bem-react/classname';
 
+import { ITranslationHistoryEntryWithKey } from '../../../app/Background/History/data';
 import { Page } from '../../../components/layouts/Page/Page';
-import { getConfig } from '../../../requests/backend/getConfig';
-import { ITranslationHistoryEntryWithKey } from '../../../requests/backend/history/data';
-import { getTranslationHistoryEntries } from '../../../requests/backend/history/getHistoryEntries';
+import { getConfig, getTranslationHistoryEntries } from '../../../messaging/client';
 
 import {
 	TranslationsHistory,

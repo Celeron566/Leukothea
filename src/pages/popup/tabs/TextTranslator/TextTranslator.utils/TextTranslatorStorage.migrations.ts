@@ -1,26 +1,25 @@
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
 import {
 	createMigrationTask,
 	Migration,
 } from '../../../../../lib/migrations/createMigrationTask';
-import { decodeStruct, type } from '../../../../../lib/types';
+import { decodeStruct } from '../../../../../lib/types';
 
 const dataStructureVersions = {
-	0: type.union([
-		type.type({
-			from: type.string,
-			to: type.string,
-			translate: type.union([
-				type.type({
-					text: type.string,
-					translate: type.union([type.string, type.null]),
-				}),
-				type.null,
-			]),
-		}),
-		type.null,
-	]),
+	0: z
+		.object({
+			from: z.string(),
+			to: z.string(),
+			translate: z
+				.object({
+					text: z.string(),
+					translate: z.string().nullable(),
+				})
+				.nullable(),
+		})
+		.nullable(),
 };
 
 const migrations: Migration[] = [

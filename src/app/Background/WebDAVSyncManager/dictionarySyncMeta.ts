@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
-import { decodeStruct, type } from '../../../lib/types';
+import { decodeStruct } from '../../../lib/types';
 
 export const DICTIONARY_SYNC_META_KEY = 'dictionarySyncMeta';
 
@@ -25,19 +26,14 @@ export type DictionarySyncMeta = {
 	recovery: DictionarySyncRecovery | null;
 };
 
-const DictionarySyncMetaCodec = type.type({
-	lastLocalWriteAt: type.number,
-	lastRemoteUpdatedAt: type.number,
-	lastSyncAt: type.union([type.number, type.null]),
-	lastError: type.union([type.string, type.null]),
-	lastDirection: type.union([
-		type.literal('push'),
-		type.literal('pull'),
-		type.literal('none'),
-		type.null,
-	]),
-	lastRemoteEtag: type.union([type.string, type.null]),
-	recovery: type.union([type.literal('forcePushInvalidRemote'), type.null]),
+const DictionarySyncMetaCodec = z.object({
+	lastLocalWriteAt: z.number(),
+	lastRemoteUpdatedAt: z.number(),
+	lastSyncAt: z.number().nullable(),
+	lastError: z.string().nullable(),
+	lastDirection: z.enum(['push', 'pull', 'none']).nullable(),
+	lastRemoteEtag: z.string().nullable(),
+	recovery: z.literal('forcePushInvalidRemote').nullable(),
 });
 
 export const defaultDictionarySyncMeta = (): DictionarySyncMeta => ({

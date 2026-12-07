@@ -1,5 +1,5 @@
 import { isEqual } from 'lodash';
-import { browser } from 'wxt/browser';
+import { Browser, browser } from 'wxt/browser';
 
 import { createSelector } from '../../../lib/effector/createSelector';
 import { compareSemver } from '../../../lib/semver';
@@ -24,14 +24,14 @@ import {
 	WebDAVCredentials,
 	WebDAVPreconditionFailedError,
 } from '../../../lib/webdav/WebDAVClient';
+import { AppConfigType } from '../../../types/runtime';
+import { ObservableAsyncStorage } from '../../ConfigStorage/ConfigStorage';
+
 import {
 	getEntries as getDictionaryEntries,
 	ITranslationEntry,
 	replaceAllEntries as replaceDictionaryEntries,
-} from '../../../requests/backend/translations/data';
-import { AppConfigType } from '../../../types/runtime';
-import { ObservableAsyncStorage } from '../../ConfigStorage/ConfigStorage';
-
+} from '../Dictionary/data';
 import {
 	bumpDictionaryLocalWriteAt,
 	DictionarySyncDirection,
@@ -90,6 +90,8 @@ export type WebDAVSyncStatus = ConfigSyncMeta & {
 export type WebDAVSyncManagerOptions = {
 	/** Inject client for tests. Defaults to real WebDAVClient. */
 	createClient?: (credentials: WebDAVCredentials) => WebDAVClientLike;
+	/** Whether start() registers its own alarms.onAlarm listener (disable when managed by App.init). */
+	registerAlarmListener?: boolean;
 };
 
 type WebDAVSettings = AppConfigType['sync']['webdav'];
@@ -127,6 +129,7 @@ export class WebDAVSyncManager {
 	private lastSettings: WebDAVSettings | null = null;
 	/** One-shot credentials for manual sync/test-aligned reconcile. */
 	private credentialsOverride: Partial<WebDAVCredentials> | null = null;
+	private readonly registerAlarmListener: boolean;
 
 	constructor(
 		config: ObservableAsyncStorage<AppConfigType>,
@@ -135,7 +138,16 @@ export class WebDAVSyncManager {
 		this.config = config;
 		this.createClient =
 			options?.createClient ?? ((credentials) => new WebDAVClient(credentials));
+		this.registerAlarmListener = options?.registerAlarmListener ?? true;
 	}
+
+	public readonly handleAlarm = (alarm: Browser.alarms.Alarm) => {
+		if (alarm.name === WEBDAV_SYNC_ALARM_NAME) {
+			void this.reconcile('alarm');
+		} else if (alarm.name === WEBDAV_PUSH_ALARM_NAME) {
+			void this.reconcile('localWrite');
+		}
+	};
 
 	public async start() {
 		if (this.started) return;
@@ -171,14 +183,8 @@ export class WebDAVSyncManager {
 		});
 
 		// Alarms for periodic pull + debounced push backstop
-		if (browser.alarms?.onAlarm) {
-			browser.alarms.onAlarm.addListener((alarm) => {
-				if (alarm.name === WEBDAV_SYNC_ALARM_NAME) {
-					void this.reconcile('alarm');
-				} else if (alarm.name === WEBDAV_PUSH_ALARM_NAME) {
-					void this.reconcile('localWrite');
-				}
-			});
+		if (this.registerAlarmListener && browser.alarms?.onAlarm) {
+			browser.alarms.onAlarm.addListener(this.handleAlarm);
 		}
 
 		// Initial settings application (startup reconcile when configured)

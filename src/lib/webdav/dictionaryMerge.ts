@@ -1,4 +1,4 @@
-import { ITranslationEntry } from '../../requests/backend/translations/data';
+import { ITranslationEntry } from '../../app/Background/Dictionary/data';
 import { ITranslation } from '../../types/translation/Translation';
 
 export const DEFAULT_TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days

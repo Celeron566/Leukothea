@@ -1,25 +1,23 @@
-import { TypeOf } from 'io-ts';
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
-import { tryDecode, type } from '../../../../../lib/types';
+import { tryDecode } from '../../../../../lib/types';
 import { LangCode, LangCodeWithAuto } from '../../../../../types/runtime';
 
-const storageSignature = type.union([
-	type.type({
+const storageSignature = z
+	.object({
 		from: LangCodeWithAuto,
 		to: LangCode,
-		translate: type.union([
-			type.type({
-				originalText: type.string,
-				translatedText: type.union([type.string, type.null]),
-			}),
-			type.null,
-		]),
-	}),
-	type.null,
-]);
+		translate: z
+			.object({
+				originalText: z.string(),
+				translatedText: z.string().nullable(),
+			})
+			.nullable(),
+	})
+	.nullable();
 
-export type TextTranslatorData = TypeOf<typeof storageSignature>;
+export type TextTranslatorData = z.infer<typeof storageSignature>;
 
 export class TextTranslatorStorage {
 	private readonly storeName = 'TextTranslatorStorage';

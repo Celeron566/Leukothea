@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { ITranslationEntry } from '../../app/Background/Dictionary/data';
 import { ITranslation } from '../../types/translation/Translation';
-import { ITranslationEntry } from '../../requests/backend/translations/data';
 
 import {
 	DEFAULT_TOMBSTONE_TTL_MS,

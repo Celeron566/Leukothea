@@ -1,7 +1,8 @@
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
 import { createMigrationTask } from '../../../lib/migrations/createMigrationTask';
-import { decodeStruct, type } from '../../../lib/types';
+import { decodeStruct } from '../../../lib/types';
 
 export const migrationsForMigrationsStorage = createMigrationTask([
 	{
@@ -11,10 +12,10 @@ export const migrationsForMigrationsStorage = createMigrationTask([
 			const { [browserStorageKey]: rawData } =
 				await browser.storage.local.get(browserStorageKey);
 
-			const legacyStructure = type.type({
-				appConfig: type.number,
-				autoTranslateDB: type.number,
-				storageVersions: type.record(type.string, type.number),
+			const legacyStructure = z.object({
+				appConfig: z.number(),
+				autoTranslateDB: z.number(),
+				storageVersions: z.record(z.string(), z.number()),
 			});
 
 			// Verify data

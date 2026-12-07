@@ -4,6 +4,10 @@ import { Spinner } from 'react-elegant-ui/esm/components/Spinner/Spinner.bundle/
 import InfiniteScroll from 'react-infinite-scroller';
 import { cn } from '@bem-react/classname';
 
+import {
+	ITranslationHistoryEntryWithKey,
+	TranslationHistoryFetcherOptions,
+} from '../../../../app/Background/History/data';
 import { DictionaryButton } from '../../../../components/controls/DictionaryButton/DictionaryButton';
 import { LayoutFlow } from '../../../../components/layouts/LayoutFlow/LayoutFlow';
 import { TranslationCard } from '../../../../components/layouts/TranslationCard/TranslationCard';
@@ -16,12 +20,10 @@ import { useConfirm } from '../../../../lib/hooks/useConfirm';
 import { useDebouncedInput } from '../../../../lib/hooks/useDebouncedInput';
 import { useKeyboardModifiers } from '../../../../lib/hooks/useKeyboardModifiers';
 import { buildLink, getLocalizedNode, getMessage } from '../../../../lib/language';
-import { clearTranslationHistory } from '../../../../requests/backend/history/clearTranslationHistory';
 import {
-	ITranslationHistoryEntryWithKey,
-	TranslationHistoryFetcherOptions,
-} from '../../../../requests/backend/history/data';
-import { deleteTranslationHistoryEntry } from '../../../../requests/backend/history/deleteTranslationHistoryEntry';
+	clearTranslationHistory,
+	deleteTranslationHistoryEntry,
+} from '../../../../messaging/client';
 
 import './TranslationsHistory.css';
 

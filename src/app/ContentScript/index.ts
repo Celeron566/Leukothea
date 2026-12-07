@@ -1,6 +1,6 @@
 import { ClientConfig } from './ClientConfig';
 import { PageTranslationContext } from './PageTranslationContext';
-import { requestHandlers } from './requestHandlers';
+import { registerContentScriptHandlers } from './requestHandlers';
 
 export class ContentScript {
 	public static async main() {
@@ -27,11 +27,8 @@ export class ContentScript {
 
 		await pageTranslationContext.start();
 
-		requestHandlers.forEach((factory) => {
-			factory({
-				$config,
-				pageTranslationContext,
-			});
+		registerContentScriptHandlers({
+			pageTranslationContext,
 		});
 	}
 }

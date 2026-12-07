@@ -1,7 +1,4 @@
-import { isRight } from 'fp-ts/lib/Either';
-import * as t from 'io-ts';
-
-export const type = t;
+import { z } from 'zod';
 
 export type DecodePathError = {
 	key: string;
@@ -53,7 +50,7 @@ export const summarizeDecodeValue = (value: unknown): string => {
 };
 
 /**
- * Format io-ts path errors into a single diagnostic line.
+ * Format path decode errors into a single diagnostic line.
  */
 export const formatDecodeErrors = (errors: DecodePathError[], limit = 5): string => {
 	if (errors.length === 0) return 'unknown decode failure';
@@ -67,21 +64,73 @@ export const formatDecodeErrors = (errors: DecodePathError[], limit = 5): string
 	return parts.join('; ') + more;
 };
 
-const errorsFromValidation = (validationErrors: t.Errors): DecodePathError[] =>
-	validationErrors.map((error) => {
-		const context = error.context;
-		const targetPropertyContext = context[context.length - 1];
+const getValueAtPath = (root: unknown, path: readonly (string | number)[]): unknown => {
+	let current: unknown = root;
+	for (const segment of path) {
+		if (current === null || current === undefined || typeof current !== 'object') {
+			return undefined;
+		}
+		current = (current as Record<string | number, unknown>)[segment];
+	}
+	return current;
+};
 
-		return {
-			key: context
-				.slice(1)
-				.map(({ key }) => key)
-				.join('.'),
-			value: error.value,
-			typeName: targetPropertyContext?.type?.name ?? 'unknown',
-			message: error.message,
-		};
-	});
+const expectedTypeFromIssue = (issue: z.ZodIssue): string => {
+	switch (issue.code) {
+		case z.ZodIssueCode.invalid_type:
+			return issue.expected;
+		case z.ZodIssueCode.invalid_literal:
+			return JSON.stringify(issue.expected);
+		case z.ZodIssueCode.invalid_enum_value:
+			return issue.options.join(' | ');
+		case z.ZodIssueCode.invalid_string:
+			return typeof issue.validation === 'string' ? issue.validation : 'string';
+		default:
+			return issue.message || issue.code;
+	}
+};
+
+const collectIssues = (
+	issues: readonly z.ZodIssue[],
+	rootData: unknown,
+	out: DecodePathError[],
+	maxDepth = 3,
+): void => {
+	for (const issue of issues) {
+		if (
+			issue.code === z.ZodIssueCode.invalid_union &&
+			maxDepth > 0 &&
+			issue.unionErrors.length > 0
+		) {
+			for (const unionError of issue.unionErrors) {
+				collectIssues(unionError.issues, rootData, out, maxDepth - 1);
+			}
+			continue;
+		}
+
+		out.push({
+			key: issue.path.join('.'),
+			value: getValueAtPath(rootData, issue.path),
+			typeName: expectedTypeFromIssue(issue),
+			message: issue.message,
+		});
+	}
+};
+
+const errorsFromZodError = (error: z.ZodError, rootData: unknown): DecodePathError[] => {
+	const result: DecodePathError[] = [];
+	collectIssues(error.issues, rootData, result);
+	return result;
+};
+
+const getSchemaName = (schema: z.ZodTypeAny): string => {
+	if (schema.description) return schema.description;
+	const typeName = (schema._def as { typeName?: string } | undefined)?.typeName;
+	if (typeof typeName === 'string' && typeName.length > 0) {
+		return typeName.replace(/^Zod/, '') || 'Schema';
+	}
+	return 'Schema';
+};
 
 /**
  * Options bag for tryDecode (third-arg form without a default value).
@@ -96,90 +145,73 @@ const isTryDecodeOptions = (value: unknown): value is TryDecodeOptions => {
 	return keys.every((key) => key === 'context');
 };
 
-// TODO: remove not declared properties
 /**
- * Try to decode object and return object with data or with errors
+ * Try to decode value using a Zod schema and return parsed data or path errors.
  */
 export function decodeStruct<T>(
-	type: t.Type<T>,
-	data: any,
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+	data: unknown,
 ):
 	| { data: T; errors: null }
 	| {
 			data: null;
-			errors: {
-				key: string;
-				value: unknown;
-				type: t.Decoder<any, any>;
-				message?: string;
-			}[];
+			errors: DecodePathError[];
 	  } {
-	const decodeResult = type.decode(data);
-
-	// Return decoded value
-	if (isRight(decodeResult)) {
+	const result = schema.safeParse(data);
+	if (result.success) {
 		return {
-			data: decodeResult.right,
+			data: result.data,
 			errors: null,
 		};
 	}
 
-	// Build errors object
 	return {
 		data: null,
-		errors: decodeResult.left.map((error) => {
-			// Remove root object from context tree
-			const context = error.context;
-			const targetPropertyContext = context[context.length - 1];
-
-			return {
-				key: context
-					.slice(1)
-					.map(({ key }) => key)
-					.join('.'),
-				value: error.value,
-				type: targetPropertyContext.type,
-				message: error.message,
-			};
-		}),
+		errors: errorsFromZodError(result.error, data),
 	};
 }
 
-// TODO: decode primitive values and generate reports like in `decodeStruct`
 /**
- * Helper for decode data by type.
+ * Helper to decode data against a Zod schema.
  *
  * On failure throws `TypeError` containing the historical `Invalid type` token,
- * codec name, optional context, and path-level expected/got details.
+ * schema label, optional context, and path-level expected/got details.
  *
  * Call forms:
- * - `tryDecode(codec, data)` — throw on failure
- * - `tryDecode(codec, data, defaultData)` — return default on failure
- * - `tryDecode(codec, data, { context })` — throw with labeled context
- * - `tryDecode(codec, data, defaultData, { context })` — default + labeled logs
+ * - `tryDecode(schema, data)` — throw on failure
+ * - `tryDecode(schema, data, defaultData)` — return default on failure
+ * - `tryDecode(schema, data, { context })` — throw with labeled context
+ * - `tryDecode(schema, data, defaultData, { context })` — default + labeled error
  */
-export function tryDecode<T>(codec: t.Type<T>, data: unknown): T;
-export function tryDecode<T>(codec: t.Type<T>, data: unknown, defaultData: T): T;
 export function tryDecode<T>(
-	codec: t.Type<T>,
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+	data: unknown,
+): T;
+export function tryDecode<T>(
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+	data: unknown,
+	defaultData: T,
+): T;
+export function tryDecode<T>(
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
 	data: unknown,
 	options: TryDecodeOptions,
 ): T;
 export function tryDecode<T>(
-	codec: t.Type<T>,
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
 	data: unknown,
 	defaultData: T,
 	options: TryDecodeOptions,
 ): T;
 export function tryDecode<T>(
-	codec: t.Type<T>,
+	schema: z.ZodType<T, z.ZodTypeDef, unknown>,
 	data: unknown,
 	defaultDataOrOptions?: T | TryDecodeOptions,
 	maybeOptions?: TryDecodeOptions,
 ): T {
-	const decodedData = codec.decode(data);
-	if (isRight(decodedData)) {
-		return decodedData.right;
+	const result = schema.safeParse(data);
+	if (result.success) {
+		return result.data;
 	}
 
 	let defaultData: T | undefined;
@@ -203,99 +235,66 @@ export function tryDecode<T>(
 		return defaultData as T;
 	}
 
-	const pathErrors = errorsFromValidation(decodedData.left);
+	const pathErrors = errorsFromZodError(result.error, data);
 	const details = formatDecodeErrors(pathErrors);
 	const contextPrefix = options?.context ? `${options.context}: ` : '';
+	const schemaName = getSchemaName(schema);
 	// Keep the historical "Invalid type" token so existing greps/reports still match.
-	const message = `${contextPrefix}Invalid type (${codec.name}): ${details}`;
+	const message = `${contextPrefix}Invalid type (${schemaName}): ${details}`;
 
 	console.error(message, {
 		context: options?.context,
-		codec: codec.name,
+		codec: schemaName,
 		data,
 		errors: pathErrors,
 	});
 	throw new TypeError(message);
 }
 
-/**
- * Same as `tryDecode` but only for objects and more verbose
- *
- * @deprecated: use `decodeStruct` instead and generate exception
- */
-export const tryDecodeObject = <T extends t.Props>(
-	type: t.TypeC<T> | t.PartialC<T>,
-	data: any,
-) => {
-	if (!(data instanceof Object)) {
-		throw new TypeError('Data is not object');
-	}
-
-	const typeProps = type.props;
-
-	const typeKeys = Object.keys(typeProps);
-	const dataKeys = Object.keys(data);
-	if (typeKeys.length !== dataKeys.length) {
-		throw new RangeError('Number of elements in types and data is not equal');
-	}
-
-	for (const key in typeProps) {
-		if (!(key in data)) {
-			throw new RangeError(`Key "${key}" is not found`);
+const unwrapSchema = (schema: z.ZodTypeAny): z.ZodTypeAny => {
+	let current: z.ZodTypeAny = schema;
+	while (true) {
+		if (
+			current instanceof z.ZodOptional ||
+			current instanceof z.ZodNullable ||
+			current instanceof z.ZodDefault
+		) {
+			current = current._def.innerType;
+			continue;
 		}
-
-		const decodedData = typeProps[key].decode(data[key]);
-		if (!isRight(decodedData)) {
-			throw new TypeError(`Invalid type of key "${key}"`);
+		if (current instanceof z.ZodEffects) {
+			current = current._def.schema;
+			continue;
 		}
+		return current;
 	}
-
-	return data as t.TypeOfProps<T>;
 };
 
 /**
- * Validate type of value from TypeC object by path
+ * Validate type of value from a ZodObject schema by property path.
  */
-export const checkTypeByPath = <T extends t.Props>(
-	typeObject: t.TypeC<T>,
+export const checkTypeByPath = (
+	schema: z.ZodObject<z.ZodRawShape>,
 	path: string[],
-	value: any,
+	value: unknown,
 ): boolean => {
-	let type: t.TypeC<any> | t.Type<any> = typeObject;
+	let current: z.ZodTypeAny = schema;
 
-	for (let i = 0; i < path.length; i++) {
-		const segment = path[i];
-		if ('props' in type) {
-			type = type.props[segment];
-		} else {
+	for (const segment of path) {
+		const unwrapped = unwrapSchema(current);
+		if (!(unwrapped instanceof z.ZodObject)) {
 			return false;
 		}
+
+		const nextSchema = (unwrapped.shape as Record<string, z.ZodTypeAny | undefined>)[
+			segment
+		];
+		if (nextSchema === undefined) {
+			return false;
+		}
+
+		current = nextSchema;
 	}
 
-	return isRight(type.decode(value));
+	return current.safeParse(value).success;
 };
-
-// Type constructors
-
-export const StringLiteralType = <T extends string>(stringOfType: T) =>
-	new type.Type(
-		`String["${stringOfType}"]`,
-		(input: unknown): input is T =>
-			typeof input === 'string' && input === stringOfType,
-		(input, context) =>
-			typeof input === 'string' && input === stringOfType
-				? type.success(input as T)
-				: type.failure(input, context),
-		type.identity,
-	);
-
-export const StringPatternType = <T extends string = string>(pattern: RegExp) =>
-	new type.Type(
-		`StringPatternType["${pattern.source}"]`,
-		(input: unknown): input is T => typeof input === 'string' && pattern.test(input),
-		(input, context) =>
-			typeof input === 'string' && pattern.test(input)
-				? type.success(input as T)
-				: type.failure(input, context),
-		type.identity,
-	);

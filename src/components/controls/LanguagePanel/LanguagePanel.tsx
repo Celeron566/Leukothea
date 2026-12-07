@@ -3,8 +3,7 @@ import { cn } from '@bem-react/classname';
 
 import { getLanguageNameByCode, getMessage } from '../../../lib/language';
 import { formatLanguageLabel } from '../../../lib/languageFlag';
-import { addRecentUsedLanguage } from '../../../requests/backend/recentUsedLanguages/addRecentUsedLanguage';
-import { getRecentUsedLanguages } from '../../../requests/backend/recentUsedLanguages/getRecentUsedLanguages';
+import { addRecentUsedLanguage, getRecentUsedLanguages } from '../../../messaging/client';
 import { Button } from '../../primitives/Button/Button.bundle/desktop';
 import { Icon } from '../../primitives/Icon/Icon.bundle/desktop';
 import { Select } from '../../primitives/Select/Select.bundle/desktop';

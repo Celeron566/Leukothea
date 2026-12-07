@@ -3,8 +3,7 @@ import React from 'react';
 import { isMobileBrowser } from '../../../lib/browser';
 import { detectLanguage } from '../../../lib/language';
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
-import { getUserLanguagePreferences } from '../../../requests/backend/getUserLanguagePreferences';
-import { translate } from '../../../requests/backend/translate';
+import { getUserLanguagePreferences, translate } from '../../../messaging/client';
 
 import { TextTranslatorPopup } from './components/TextTranslatorPopup/TextTranslatorPopup';
 import {

@@ -2,11 +2,16 @@ import { Browser, browser } from 'wxt/browser';
 
 import { isValidBrowserTabId } from '../../lib/browser/tabs';
 import { getMessage } from '../../lib/language';
-import { translateSelectedText } from '../../requests/contentscript/translateSelectedText';
+import { translateSelectedText } from '../../messaging/client';
 
 export class TranslateSelectionContextMenu {
 	private readonly menuId = 'translateText';
+	private readonly attachListener: boolean;
 	private isEnabled = false;
+
+	constructor(options?: { attachListener?: boolean }) {
+		this.attachListener = options?.attachListener ?? true;
+	}
 
 	public enable() {
 		if (this.isEnabled) return;
@@ -17,7 +22,9 @@ export class TranslateSelectionContextMenu {
 		this.isEnabled = true;
 
 		try {
-			contextMenus.onClicked?.addListener?.(this.onClicked);
+			if (this.attachListener) {
+				contextMenus.onClicked?.addListener?.(this.onClicked);
+			}
 			contextMenus.create({
 				id: this.menuId,
 				contexts: ['selection'],
@@ -37,7 +44,9 @@ export class TranslateSelectionContextMenu {
 
 		const contextMenus = browser.contextMenus as any;
 		try {
-			contextMenus?.onClicked?.removeListener?.(this.onClicked);
+			if (this.attachListener) {
+				contextMenus?.onClicked?.removeListener?.(this.onClicked);
+			}
 			contextMenus?.remove?.(this.menuId);
 		} catch (error) {
 			console.warn(
@@ -47,13 +56,21 @@ export class TranslateSelectionContextMenu {
 		}
 	}
 
+	public readonly handleClick = (
+		info: Browser.contextMenus.OnClickData,
+		tab: Browser.tabs.Tab | undefined,
+	) => {
+		if (!this.isEnabled) return;
+		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
+			return;
+
+		void translateSelectedText(tab.id, { text: info.selectionText });
+	};
+
 	private readonly onClicked = (
 		info: Browser.contextMenus.OnClickData,
 		tab: Browser.tabs.Tab | undefined,
 	) => {
-		if (info.menuItemId !== this.menuId || !tab || !isValidBrowserTabId(tab.id))
-			return;
-
-		translateSelectedText(tab.id, { text: info.selectionText });
+		this.handleClick(info, tab);
 	};
 }

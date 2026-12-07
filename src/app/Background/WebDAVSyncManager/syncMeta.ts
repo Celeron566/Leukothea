@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
+import { z } from 'zod';
 
-import { decodeStruct, type } from '../../../lib/types';
+import { decodeStruct } from '../../../lib/types';
 
 export const CONFIG_SYNC_META_KEY = 'configSyncMeta';
 
@@ -25,21 +26,16 @@ export type ConfigSyncMeta = {
 	recovery: ConfigSyncRecovery | null;
 };
 
-const ConfigSyncMetaCodec = type.type({
-	lastLocalWriteAt: type.number,
-	lastRemoteUpdatedAt: type.number,
-	lastSyncAt: type.union([type.number, type.null]),
-	lastError: type.union([type.string, type.null]),
-	lastDirection: type.union([
-		type.literal('push'),
-		type.literal('pull'),
-		type.literal('none'),
-		type.null,
-	]),
+const ConfigSyncMetaCodec = z.object({
+	lastLocalWriteAt: z.number(),
+	lastRemoteUpdatedAt: z.number(),
+	lastSyncAt: z.number().nullable(),
+	lastError: z.string().nullable(),
+	lastDirection: z.enum(['push', 'pull', 'none']).nullable(),
 	// Optional in stored blobs for forward-compat with meta written before etag support.
-	lastRemoteEtag: type.union([type.string, type.null]),
+	lastRemoteEtag: z.string().nullable(),
 	// Optional for meta written before recovery UX.
-	recovery: type.union([type.literal('forcePushInvalidRemote'), type.null]),
+	recovery: z.literal('forcePushInvalidRemote').nullable(),
 });
 
 export const defaultConfigSyncMeta = (): ConfigSyncMeta => ({

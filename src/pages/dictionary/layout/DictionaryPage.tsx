@@ -3,6 +3,7 @@ import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bund
 import Papa from 'papaparse';
 import { cn } from '@bem-react/classname';
 
+import { ITranslationEntryWithKey } from '../../../app/Background/Dictionary/data';
 import { LayoutFlow } from '../../../components/layouts/LayoutFlow/LayoutFlow';
 import { Page } from '../../../components/layouts/Page/Page';
 import { TranslationCard } from '../../../components/layouts/TranslationCard/TranslationCard';
@@ -19,10 +20,11 @@ import { useDebouncedInput } from '../../../lib/hooks/useDebouncedInput';
 import { useKeyboardModifiers } from '../../../lib/hooks/useKeyboardModifiers';
 import { getMessage } from '../../../lib/language';
 import { isTextsContainsSubstring } from '../../../lib/utils';
-import { clearTranslations } from '../../../requests/backend/translations/clearTranslations';
-import { ITranslationEntryWithKey } from '../../../requests/backend/translations/data';
-import { deleteTranslation } from '../../../requests/backend/translations/deleteTranslation';
-import { getTranslations } from '../../../requests/backend/translations/getTranslations';
+import {
+	clearTranslations,
+	deleteTranslation,
+	getTranslations,
+} from '../../../messaging/client';
 import { ITranslation } from '../../../types/translation/Translation';
 
 import './DictionaryPage.css';

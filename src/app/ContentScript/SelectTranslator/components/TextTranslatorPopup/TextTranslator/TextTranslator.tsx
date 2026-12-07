@@ -10,15 +10,17 @@ import { isMobileBrowser } from '../../../../../../lib/browser';
 import { detectLanguage, getMessage } from '../../../../../../lib/language';
 import { SimpleMarkdown } from '../../../../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getTranslatorProviderName } from '../../../../../../lib/translators/getTranslatorProviderName';
+import {
+	addTranslationHistoryEntry,
+	getAvailableTranslators,
+	getConfig,
+	getTranslatorFeatures,
+	getUserLanguagePreferences,
+	pingBackend,
+} from '../../../../../../messaging/client';
 import { TranslatorFeatures } from '../../../../../../pages/popup/layout/PopupWindow';
-import { getConfig } from '../../../../../../requests/backend/getConfig';
-import { getTranslatorFeatures } from '../../../../../../requests/backend/getTranslatorFeatures';
-import { getUserLanguagePreferences } from '../../../../../../requests/backend/getUserLanguagePreferences';
-import { addTranslationHistoryEntry } from '../../../../../../requests/backend/history/addTranslationHistoryEntry';
-import { TRANSLATION_ORIGIN } from '../../../../../../requests/backend/history/constants';
-import { ping as pingBackend } from '../../../../../../requests/backend/ping';
-import { getAvailableTranslators } from '../../../../../../requests/backend/translators/getAvailableTranslators';
 import { ITranslation } from '../../../../../../types/translation/Translation';
+import { TRANSLATION_ORIGIN } from '../../../../../Background/History/constants';
 
 import './TextTranslator.css';
 
