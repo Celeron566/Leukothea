@@ -1,12 +1,11 @@
-import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { cn } from '@bem-react/classname';
 
-// Components
 import { DictionaryButton } from '../../../../../../components/controls/DictionaryButton/DictionaryButton';
-import { Button } from '../../../../../../components/primitives/Button/Button.bundle/desktop';
-import { Loader } from '../../../../../../components/primitives/Loader/Loader';
+import { Button } from '../../../../../../components/ui/Button';
+import { Loader } from '../../../../../../components/ui/Loader';
 import { isMobileBrowser } from '../../../../../../lib/browser';
+import { cn } from '../../../../../../lib/cn';
 import { detectLanguage, getMessage } from '../../../../../../lib/language';
 import { SimpleMarkdown } from '../../../../../../lib/simpleMarkdown/SimpleMarkdown';
 import { getTranslatorProviderName } from '../../../../../../lib/translators/getTranslatorProviderName';
@@ -21,10 +20,6 @@ import {
 import { TranslatorFeatures } from '../../../../../../pages/popup/layout/PopupWindow';
 import { ITranslation } from '../../../../../../types/translation/Translation';
 import { TRANSLATION_ORIGIN } from '../../../../../Background/History/constants';
-
-import './TextTranslator.css';
-
-export const cnTextTranslator = cn('TextTranslator');
 
 const formatErrorReason = (reason: unknown) => {
 	if (typeof reason === 'string' && reason.trim().length > 0) return reason;
@@ -379,20 +374,25 @@ export const TextTranslator: FC<TextTranslatorComponentProps> = ({
 	// hung background request is not stuck on the Loader forever.
 	if (translatedText !== null) {
 		return (
-			<div className={cnTextTranslator({ mobile: isMobile })}>
-				<div className={cnTextTranslator('Main')}>
-					<div className={cnTextTranslator('Body')}>
+			<div
+				className={cn(
+					'flex flex-col rounded-[14px] border border-[var(--popup-border)] bg-[var(--popup-bg)] p-[12px] text-[var(--fg)] shadow-[var(--popup-shadow)]',
+					isMobile ? 'w-full max-w-full' : 'max-w-[440px] min-w-[240px]',
+				)}
+			>
+				<div className="leukothea-scroll max-h-[280px] overflow-y-auto pr-[2px]">
+					<div className="break-words text-[13px] leading-[19px] text-[var(--fg)]">
 						<SimpleMarkdown text={translatedText} />
 					</div>
 				</div>
 
-				<div className={cnTextTranslator('Footer')}>
-					<div className={cnTextTranslator('FooterActions')}>
+				<div className="mt-[8px] flex items-center justify-between gap-[10px] border-t border-[var(--border)] pt-[6px]">
+					<div className="flex items-center gap-[4px]">
 						<DictionaryButton translation={dictionaryTranslation} />
 					</div>
 					{providerName && (
 						<span
-							className={cnTextTranslator('Provider')}
+							className="truncate text-[11px] text-[var(--fg-muted)]"
 							title={providerName}
 						>
 							{getMessage('inlineTranslator_translatedBy', [providerName])}
@@ -405,17 +405,24 @@ export const TextTranslator: FC<TextTranslatorComponentProps> = ({
 
 	if (error !== null) {
 		return (
-			<div className={cnTextTranslator({ mobile: isMobile })}>
-				<div className={cnTextTranslator('Body', { error: true })}>{error}</div>
-				<div className={cnTextTranslator('ErrorActions')}>
-					<Button view="action" onPress={handleRetry}>
+			<div
+				className={cn(
+					'flex flex-col gap-[8px] rounded-[14px] border border-[var(--popup-border)] bg-[var(--popup-bg)] p-[12px] text-[var(--fg)] shadow-[var(--popup-shadow)]',
+					isMobile ? 'w-full max-w-full' : 'max-w-[440px] min-w-[240px]',
+				)}
+			>
+				<div className="break-words text-[13px] leading-[19px] text-[var(--danger)]">
+					{error}
+				</div>
+				<div className="flex items-center justify-start">
+					<Button view="action" size="s" onPress={handleRetry}>
 						{getMessage('common_retry')}
 					</Button>
 				</div>
 				{providerName && (
-					<div className={cnTextTranslator('Footer')}>
+					<div className="flex items-center justify-end border-t border-[var(--border)] pt-[6px]">
 						<span
-							className={cnTextTranslator('Provider')}
+							className="truncate text-[11px] text-[var(--fg-muted)]"
 							title={providerName}
 						>
 							{getMessage('inlineTranslator_translatedBy', [providerName])}
@@ -426,5 +433,9 @@ export const TextTranslator: FC<TextTranslatorComponentProps> = ({
 		);
 	}
 
-	return <Loader className={cnTextTranslator('Loader')} />;
+	return (
+		<div className="rounded-[14px] border border-[var(--popup-border)] bg-[var(--popup-bg)] px-[14px] py-[10px] shadow-[var(--popup-shadow)]">
+			<Loader />
+		</div>
+	);
 };

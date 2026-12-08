@@ -208,6 +208,7 @@ export default tseslint.config(
 		files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
 		extends: [
 			react.configs.flat.recommended,
+			react.configs.flat['jsx-runtime'],
 			reactHooks.configs['recommended-latest'],
 		],
 		settings: {
@@ -226,8 +227,8 @@ export default tseslint.config(
 			},
 		},
 		rules: {
-			// ... any rules you want
-			'react/jsx-uses-react': 'error',
+			// Automatic JSX runtime (React 17+/19) does not require React in scope
+			'react/jsx-uses-react': 'off',
 			'react/jsx-uses-vars': 'error',
 
 			// TODO: enable rules below and fix all problems
@@ -235,15 +236,11 @@ export default tseslint.config(
 			'react/display-name': 'off',
 			'react/no-deprecated': 'off',
 
-			// TODO: find option for specify immutable objects for improve consistency
-			// for example in `src/hooks/useLiveRef.ts` required as deps a `forceUpdate`
-			// but setter from `useState` is never required
 			'react-hooks/exhaustive-deps': [
 				'warn',
 				{
 					// custom hooks with deps
-					additionalHooks:
-						'(useEqualMemo|useImmutableCallback|useIsomorphicLayoutEffect)',
+					additionalHooks: '(useIsomorphicLayoutEffect)',
 				},
 			],
 		},

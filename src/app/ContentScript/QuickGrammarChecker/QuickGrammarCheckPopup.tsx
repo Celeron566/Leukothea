@@ -1,26 +1,18 @@
-import '../../../themes/presets/dark/desktop';
-import '../../../themes/presets/default/desktop';
+import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
 
-import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@bem-react/classname';
-
-import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
-import { Loader } from '../../../components/primitives/Loader/Loader';
+import { Button } from '../../../components/ui/Button';
+import { Loader } from '../../../components/ui/Loader';
+import { ThemeScope } from '../../../components/ui/PortalContainerContext';
 import { getMessage } from '../../../lib/language';
 import { replaceLatexArrows } from '../../../lib/simpleMarkdown/parseSimpleMarkdown';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
-import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
+import { ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
 import {
 	checkGrammar,
 	getAvailableTranslators,
 	getConfig,
 } from '../../../messaging/client';
-
-import './QuickGrammarCheckPopup.css';
-
-const cnTheme = cn('Theme');
-const cnQuickGrammarCheckPopup = cn('QuickGrammarCheckPopup');
 
 export interface QuickGrammarCheckPopupProps {
 	initialText?: string;
@@ -64,7 +56,6 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 	closeHandler,
 	zIndex = 2147483647,
 }) => {
-	const theme = useMemo(() => getThemeByMode(themeMode), [themeMode]);
 	const [input, setInput] = useState(initialText);
 	const [result, setResult] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -240,17 +231,14 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 	}, [result]);
 
 	return (
-		<div
-			className={cnQuickGrammarCheckPopup({}, [cnTheme(theme)])}
-			style={{ zIndex }}
-		>
+		<ThemeScope themeMode={themeMode} style={{ zIndex }} className="fixed inset-0">
 			<div
-				className={cnQuickGrammarCheckPopup('Overlay')}
+				className="QuickGrammarCheckPopup-Overlay fixed inset-0 flex items-center justify-center bg-black/45 p-[16px] backdrop-blur-[2px]"
 				onMouseDown={handleOverlayMouseDown}
 				onClick={handleOverlayClick}
 			>
 				<div
-					className={cnQuickGrammarCheckPopup('Card')}
+					className="flex w-full max-w-[560px] flex-col gap-[12px] rounded-[14px] border border-[var(--popup-border)] bg-[var(--popup-bg)] p-[16px] text-[var(--fg)] shadow-[var(--popup-shadow)]"
 					role="dialog"
 					aria-modal="true"
 					onClick={(evt) => evt.stopPropagation()}
@@ -258,14 +246,14 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 					onMouseUp={resetOverlayMouseDown}
 					onKeyDown={handleHotkeys}
 				>
-					<div className={cnQuickGrammarCheckPopup('Header')}>
-						<span className={cnQuickGrammarCheckPopup('TitleText')}>
+					<div className="flex items-center justify-between gap-[8px]">
+						<span className="text-[14px] font-semibold text-[var(--fg)]">
 							{getMessage('quickGrammarCheck_title')}
 						</span>
-						<div className={cnQuickGrammarCheckPopup('Actions')}>
+						<div className="flex items-center gap-[6px]">
 							{result !== null && !isLoading && error === null && (
 								<Button
-									view={copied ? 'pseudo' : 'action'}
+									view={copied ? 'default' : 'action'}
 									size="s"
 									onPress={handleCopy}
 								>
@@ -279,7 +267,7 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 
 					<textarea
 						ref={inputRef}
-						className={cnQuickGrammarCheckPopup('Textarea')}
+						className="leukothea-scroll min-h-[84px] w-full resize-y rounded-[8px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[10px] font-sans text-[13px] leading-[19px] text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none"
 						placeholder={getMessage('quickGrammarCheck_placeholder')}
 						value={input}
 						onChange={(e) => onChange(e.target.value)}
@@ -287,12 +275,14 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 						spellCheck={false}
 					/>
 
-					<div className={cnQuickGrammarCheckPopup('Result')}>
+					<div className="leukothea-scroll max-h-[260px] min-h-[60px] overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-[10px]">
 						{isLoading ? (
-							<Loader className={cnQuickGrammarCheckPopup('Loader')} />
+							<div className="flex justify-center py-[6px]">
+								<Loader />
+							</div>
 						) : error !== null ? (
-							<div className={cnQuickGrammarCheckPopup('ErrorWrap')}>
-								<div className={cnQuickGrammarCheckPopup('Error')}>
+							<div className="flex flex-col items-start gap-[8px]">
+								<div className="text-[13px] text-[var(--danger)]">
 									{error}
 								</div>
 								<Button view="action" size="s" onPress={handleRetry}>
@@ -300,18 +290,18 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 								</Button>
 							</div>
 						) : result !== null ? (
-							<div className={cnQuickGrammarCheckPopup('ResultText')}>
+							<div className="break-words text-[13px] leading-[19px] text-[var(--fg)]">
 								<SimpleMarkdown text={result} />
 							</div>
 						) : (
-							<div className={cnQuickGrammarCheckPopup('Placeholder')}>
+							<div className="text-[13px] text-[var(--fg-muted)]">
 								{getMessage('quickGrammarCheck_resultPlaceholder')}
 							</div>
 						)}
 					</div>
 
-					<div className={cnQuickGrammarCheckPopup('Footer')}>
-						<span className={cnQuickGrammarCheckPopup('Hint')}>
+					<div className="flex items-center justify-between gap-[10px]">
+						<span className="text-[11px] text-[var(--fg-muted)]">
 							{getMessage('quickGrammarCheck_footerHint')}
 						</span>
 						{providerName &&
@@ -319,7 +309,7 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 							!isLoading &&
 							error === null && (
 								<span
-									className={cnQuickGrammarCheckPopup('Provider')}
+									className="truncate text-[11px] text-[var(--fg-muted)]"
 									title={providerName}
 								>
 									{getMessage('inlineTranslator_translatedBy', [
@@ -330,6 +320,6 @@ export const QuickGrammarCheckPopup: FC<QuickGrammarCheckPopupProps> = ({
 					</div>
 				</div>
 			</div>
-		</div>
+		</ThemeScope>
 	);
 };

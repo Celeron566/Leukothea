@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
 
+import { useLatestCallback } from './useLatestCallback';
 import { useTTS } from './useTTS';
 
 /**
@@ -32,28 +32,25 @@ export const useConcurrentTTS = () => {
 		ttsPlayer.stop();
 	}, [ttsPlayer]);
 
-	const toggleTTS = useImmutableCallback(
-		(id: any, lang: string, text: string) => {
-			const request = { id, lang, text };
-			const isSameObject =
-				TTSData !== null &&
-				Object.keys(request).every(
-					(key) => (request as any)[key] === (TTSData as any)[key],
-				);
+	const toggleTTS = useLatestCallback((id: any, lang: string, text: string) => {
+		const request = { id, lang, text };
+		const isSameObject =
+			TTSData !== null &&
+			Object.keys(request).every(
+				(key) => (request as any)[key] === (TTSData as any)[key],
+			);
 
-			if (isSameObject) {
-				if (ttsPlayer.isPlayed) {
-					ttsPlayer.stop();
-				} else {
-					ttsPlayer.play();
-				}
-			} else {
+		if (isSameObject) {
+			if (ttsPlayer.isPlayed) {
 				ttsPlayer.stop();
-				setTTSData({ id, lang, text });
+			} else {
+				ttsPlayer.play();
 			}
-		},
-		[TTSData, ttsPlayer],
-	);
+		} else {
+			ttsPlayer.stop();
+			setTTSData({ id, lang, text });
+		}
+	});
 
 	return {
 		ttsState,

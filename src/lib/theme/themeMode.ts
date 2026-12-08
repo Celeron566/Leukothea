@@ -1,9 +1,5 @@
-import { configureRootTheme, ThemeWhitepaper } from 'react-elegant-ui/esm/theme';
-
-import { theme as darkTheme } from '../../themes/presets/dark/desktop';
-import { theme as lightTheme } from '../../themes/presets/default/desktop';
-
 export type ThemeMode = 'light' | 'dark' | 'auto';
+export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_MODES: ThemeMode[] = ['light', 'dark', 'auto'];
 
@@ -33,16 +29,13 @@ export const resolveIsLightTheme = (
 	return true;
 };
 
-export const getThemeByMode = (
+export const resolveTheme = (
 	mode: ThemeMode,
 	systemPrefersLight?: boolean,
-): ThemeWhitepaper => {
-	const isLight = resolveIsLightTheme(mode, systemPrefersLight);
-	return isLight ? lightTheme : darkTheme;
-};
+): ResolvedTheme => (resolveIsLightTheme(mode, systemPrefersLight) ? 'light' : 'dark');
 
 /**
- * Apply the resolved theme classes on a root element (documentElement by default).
+ * Apply the resolved theme class and data attribute on a root element (documentElement by default).
  * Safe to call repeatedly when mode or system preference changes.
  */
 export const applyRootTheme = (
@@ -51,17 +44,19 @@ export const applyRootTheme = (
 		root?: HTMLElement | null;
 		systemPrefersLight?: boolean;
 	},
-): ThemeWhitepaper => {
-	const theme = getThemeByMode(mode, options?.systemPrefersLight);
+): ResolvedTheme => {
+	const resolved = resolveTheme(mode, options?.systemPrefersLight);
 	const root =
 		options?.root ??
 		(typeof document !== 'undefined' ? document.documentElement : null);
 
 	if (root) {
-		configureRootTheme({ theme, root });
+		root.classList.toggle('dark', resolved === 'dark');
+		root.dataset.theme = resolved;
+		root.style.colorScheme = resolved;
 	}
 
-	return theme;
+	return resolved;
 };
 
 /**
@@ -79,7 +74,6 @@ export const subscribeSystemColorScheme = (
 		handler(event.matches);
 	};
 
-	// Safari < 14 uses addListener
 	if (typeof media.addEventListener === 'function') {
 		media.addEventListener('change', listener);
 		return () => media.removeEventListener('change', listener);

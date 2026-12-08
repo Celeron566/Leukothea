@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ThemeWhitepaper } from 'react-elegant-ui/esm/theme';
+import { useEffect, useState } from 'react';
 
 import {
 	applyRootTheme,
-	getThemeByMode,
+	ResolvedTheme,
 	resolveIsLightTheme,
+	resolveTheme,
 	subscribeSystemColorScheme,
 	ThemeMode,
 } from './themeMode';
 
 type Options = {
 	/**
-	 * When true (default), also write theme classes on documentElement.
-	 * Set false for shadow-DOM / local theme roots that only need the object.
+	 * When true (default), also write theme classes/attributes on documentElement.
+	 * Set false for shadow-DOM / local theme roots that only need the resolved theme.
 	 */
 	applyToDocument?: boolean;
 	root?: HTMLElement | null;
@@ -25,7 +25,7 @@ type Options = {
 export const useAppTheme = (
 	themeMode: ThemeMode | undefined,
 	{ applyToDocument = true, root }: Options = {},
-): ThemeWhitepaper => {
+): ResolvedTheme => {
 	const mode: ThemeMode = themeMode ?? 'auto';
 	const [systemPrefersLight, setSystemPrefersLight] = useState(() =>
 		resolveIsLightTheme('auto'),
@@ -38,15 +38,12 @@ export const useAppTheme = (
 		return subscribeSystemColorScheme(setSystemPrefersLight);
 	}, [mode]);
 
-	const theme = useMemo(
-		() => getThemeByMode(mode, systemPrefersLight),
-		[mode, systemPrefersLight],
-	);
+	const resolvedTheme = resolveTheme(mode, systemPrefersLight);
 
 	useEffect(() => {
 		if (!applyToDocument) return;
 		applyRootTheme(mode, { root, systemPrefersLight });
 	}, [applyToDocument, mode, root, systemPrefersLight]);
 
-	return theme;
+	return resolvedTheme;
 };

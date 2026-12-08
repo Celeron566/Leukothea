@@ -1,29 +1,27 @@
-import React, { FC, ReactNode } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, ReactNode } from 'react';
 
 import { LayoutFlow } from '../LayoutFlow/LayoutFlow';
-
-import './ModalLayout.css';
-
-export const cnModalLayout = cn('ModalLayout');
 
 export const ModalLayout: FC<{
 	title?: string | ReactNode;
 	footer?: ReactNode | ReactNode[];
+	children?: ReactNode;
 }> = ({ title, footer, children }) => {
 	return (
-		<div className={cnModalLayout({})}>
-			<LayoutFlow direction="vertical" indent="2xl">
+		<div className="p-[20px]">
+			<LayoutFlow direction="vertical" indent="l">
 				{typeof title === 'string' ? (
-					<span className={cnModalLayout('Title')}>{title}</span>
+					<h2 className="m-0 text-[18px] leading-[24px] font-semibold text-[var(--fg)]">
+						{title}
+					</h2>
 				) : (
 					title
 				)}
 
-				{children}
+				<div>{children}</div>
 
 				{footer && (
-					<div className={cnModalLayout('Footer')}>
+					<div className="flex justify-end pt-[4px]">
 						<LayoutFlow direction="horizontal" indent="m">
 							{footer}
 						</LayoutFlow>

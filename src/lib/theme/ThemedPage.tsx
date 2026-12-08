@@ -1,4 +1,4 @@
-import React, { ComponentType, FC, useEffect, useState } from 'react';
+import { ComponentType, FC, useEffect, useState } from 'react';
 
 import { getConfig } from '../../messaging/client';
 import { onAppConfigUpdated } from '../../messaging/events';

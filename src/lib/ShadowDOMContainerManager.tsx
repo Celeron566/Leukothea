@@ -1,6 +1,5 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
-import root from 'react-shadow';
+import { createRoot, Root } from 'react-dom/client';
 
 import { getExtensionURL } from './browser';
 
@@ -13,10 +12,13 @@ const rootContainerStyles = {
 } satisfies React.CSSProperties;
 
 /**
- * Shadow DOM container manager
+ * Native closed Shadow DOM container manager powered by React 19 createRoot.
  */
 export class ShadowDOMContainerManager {
 	private root: HTMLElement | null = null;
+	private shadowRoot: ShadowRoot | null = null;
+	private mountNode: HTMLDivElement | null = null;
+	private reactRoot: Root | null = null;
 
 	private readonly styles: string[];
 
@@ -29,35 +31,48 @@ export class ShadowDOMContainerManager {
 	constructor(options?: { styles?: string[] }) {
 		const { styles } = options ?? {};
 		this.styles = styles ?? [];
-		// No external CSS → nothing to wait for.
 		if (this.styles.length === 0) {
 			this.stylesReady = true;
 		}
 	}
 
 	public createRootNode() {
-		// Skip
 		if (this.root !== null) return this.root;
 
-		// Create and insert root node
 		this.root = document.createElement('div');
 		document.body.appendChild(this.root);
 
-		// Reset all styles
-		for (const style of Object.entries(rootContainerStyles)) {
-			const [name, value] = style;
+		for (const [name, value] of Object.entries(rootContainerStyles)) {
 			this.root.style.setProperty(name, String(value));
 		}
+
+		this.shadowRoot = this.root.attachShadow({ mode: 'closed' });
+
+		for (const path of this.styles) {
+			const link = document.createElement('link');
+			link.rel = 'stylesheet';
+			link.href = getExtensionURL(path);
+			this.bindStyleLink(path)(link);
+			this.shadowRoot.appendChild(link);
+		}
+
+		this.mountNode = document.createElement('div');
+		for (const [name, value] of Object.entries(rootContainerStyles)) {
+			this.mountNode.style.setProperty(name, String(value));
+		}
+		this.shadowRoot.appendChild(this.mountNode);
 
 		return this.root;
 	}
 
 	public removeRootNode() {
-		// Skip
 		if (this.root === null) return;
 
+		this.unmountComponent();
 		this.root.remove();
 		this.root = null;
+		this.shadowRoot = null;
+		this.mountNode = null;
 		this.loadedStyles.clear();
 		// Keep stylesReady if styles were already loaded once in this manager lifetime
 		// so a recreate after accidental DOM wipe does not flash unstyled content again
@@ -78,10 +93,9 @@ export class ShadowDOMContainerManager {
 	};
 
 	public mountComponent = (child?: React.ReactNode) => {
-		// Skip when root node is not exist
-		if (this.root === null) return;
+		if (this.root === null || this.mountNode === null) return;
 
-		// #123 attach root node again on the page, for cases when whole DOM been replaced
+		// #123 attach root node again on the page, for cases when whole DOM was replaced
 		if (!document.body.contains(this.root)) {
 			document.body.appendChild(this.root);
 		}
@@ -91,40 +105,29 @@ export class ShadowDOMContainerManager {
 			this.root.style.visibility = 'hidden';
 		}
 
-		ReactDOM.render(
-			<root.div style={{ ...rootContainerStyles }} mode="closed">
-				{/* Include styles and scripts */}
-				{this.styles.map((path) => (
-					<link
-						key={path}
-						rel="stylesheet"
-						href={getExtensionURL(path)}
-						ref={this.bindStyleLink(path)}
-					/>
-				))}
-				{child}
-			</root.div>,
-			this.root,
-		);
+		if (this.reactRoot === null) {
+			this.reactRoot = createRoot(this.mountNode);
+		}
 
-		// Empty mount with no styles.
+		this.reactRoot.render(child ?? null);
+
 		if (this.styles.length === 0) {
 			this.markStylesReady();
 		}
 	};
 
 	public unmountComponent = () => {
-		if (this.root !== null) {
-			ReactDOM.unmountComponentAtNode(this.root);
+		if (this.reactRoot !== null) {
+			this.reactRoot.unmount();
+			this.reactRoot = null;
 		}
 	};
 
 	/**
-	 * Attach load/error listeners via ref so cached stylesheets that skip a late
-	 * onLoad still mark ready (link.sheet is non-null once applied).
+	 * Attach load/error listeners so cached stylesheets that skip a late
+	 * load event still mark ready (link.sheet is non-null once applied).
 	 */
-	private readonly bindStyleLink = (path: string) => (el: HTMLLinkElement | null) => {
-		if (el === null) return;
+	private readonly bindStyleLink = (path: string) => (el: HTMLLinkElement) => {
 		if (el.dataset.styleSettled === '1') return;
 
 		const settle = () => {

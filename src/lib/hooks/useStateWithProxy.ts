@@ -1,5 +1,6 @@
 import { DependencyList, Dispatch, SetStateAction, useState } from 'react';
-import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
+
+import { useLatestCallback } from './useLatestCallback';
 
 /**
  * Like `useState` but with proxy
@@ -8,25 +9,18 @@ import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCal
  */
 export const useStateWithProxy = <S>(
 	initialState: S | (() => S),
-	proxy?: (value: React.SetStateAction<S>, setter: Dispatch<SetStateAction<S>>) => void,
-	deps?: DependencyList,
+	proxy?: (value: SetStateAction<S>, setter: Dispatch<SetStateAction<S>>) => void,
+	_deps?: DependencyList,
 ): [S, Dispatch<SetStateAction<S>>, Dispatch<SetStateAction<S>>] => {
 	const [value, setter] = useState<S>(initialState);
 
-	// Define proxy
-	const proxySetter: Dispatch<SetStateAction<S>> = useImmutableCallback(
-		(newValue) => {
-			if (proxy !== undefined) {
-				proxy(newValue, setter);
-			} else {
-				setter(newValue);
-			}
-		},
-
-		// Ignore spread
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[proxy, ...(deps ?? [])],
-	);
+	const proxySetter: Dispatch<SetStateAction<S>> = useLatestCallback((newValue) => {
+		if (proxy !== undefined) {
+			proxy(newValue, setter);
+		} else {
+			setter(newValue);
+		}
+	});
 
 	return [value, proxySetter, setter];
 };

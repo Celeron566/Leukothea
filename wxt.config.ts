@@ -1,13 +1,12 @@
 /* eslint-disable camelcase */
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import type { Plugin } from 'vite';
 import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'wxt';
+import tailwindcss from '@tailwindcss/vite';
 
-const require = createRequire(import.meta.url);
 const rootDir = import.meta.dirname;
 
 const pkg = JSON.parse(readFileSync(path.resolve(rootDir, 'package.json'), 'utf8')) as {
@@ -116,6 +115,7 @@ export default defineConfig({
 	},
 	vite: () => ({
 		plugins: [
+			tailwindcss(),
 			txtRawPlugin(),
 			svgr({
 				include: '**/*.svg',
@@ -136,21 +136,5 @@ export default defineConfig({
 				},
 			}),
 		],
-		css: {
-			postcss: {
-				plugins: [
-					// Temporary during Phase 1-3 for legacy BEM/theme token rem CSS; removed in Phase 4.
-					require('postcss-rem-to-pixel')({
-						rootValue: 16,
-						unitPrecision: 5,
-						propList: ['*'],
-						selectorBlackList: [],
-						replace: true,
-						mediaQuery: false,
-						minUnitValue: 0,
-					}),
-				],
-			},
-		},
 	}),
 });

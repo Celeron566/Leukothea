@@ -1,15 +1,11 @@
-import React, { FC, Fragment, ReactNode } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, Fragment, ReactNode } from 'react';
 
+import { cn } from '../cn';
 import {
 	InlinePart,
 	parseSimpleMarkdown,
 	SimpleMarkdownBlock,
 } from './parseSimpleMarkdown';
-
-import './SimpleMarkdown.css';
-
-export const cnSimpleMarkdown = cn('SimpleMarkdown');
 
 const renderInline = (parts: InlinePart[], keyPrefix: string): ReactNode[] =>
 	parts.map((part, index) => {
@@ -26,7 +22,7 @@ const renderInline = (parts: InlinePart[], keyPrefix: string): ReactNode[] =>
 const renderBlock = (block: SimpleMarkdownBlock, blockIndex: number): ReactNode => {
 	if (block.type === 'list') {
 		return (
-			<ul key={`list-${blockIndex}`} className={cnSimpleMarkdown('List')}>
+			<ul key={`list-${blockIndex}`} className="SimpleMarkdown-List">
 				{block.items.map((item, itemIndex) => (
 					<li key={`item-${blockIndex}-${itemIndex}`}>
 						{renderInline(item, `li-${blockIndex}-${itemIndex}`)}
@@ -37,7 +33,7 @@ const renderBlock = (block: SimpleMarkdownBlock, blockIndex: number): ReactNode 
 	}
 
 	return (
-		<p key={`p-${blockIndex}`} className={cnSimpleMarkdown('Paragraph')}>
+		<p key={`p-${blockIndex}`} className="SimpleMarkdown-Paragraph">
 			{block.lines.map((line, lineIndex) => (
 				<Fragment key={`line-${blockIndex}-${lineIndex}`}>
 					{lineIndex > 0 && <br />}
@@ -61,7 +57,7 @@ export const SimpleMarkdown: FC<SimpleMarkdownProps> = ({ text, className }) => 
 	const blocks = parseSimpleMarkdown(text);
 
 	return (
-		<div className={cnSimpleMarkdown(null, [className])}>
+		<div className={cn('SimpleMarkdown', className)}>
 			{blocks.map((block, index) => renderBlock(block, index))}
 		</div>
 	);

@@ -36,3 +36,4 @@ webextension
 wxt
 zod
 zustand
+overscan

@@ -1,22 +1,14 @@
-import React, {
-	createContext,
-	FC,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LayoutFlow } from '../../../components/layouts/LayoutFlow/LayoutFlow';
 import { ModalLayout } from '../../../components/layouts/ModalLayout/ModalLayout';
 import { Page } from '../../../components/layouts/Page/Page';
-import { Button } from '../../../components/primitives/Button/Button.bundle/universal';
-import { Modal } from '../../../components/primitives/Modal/Modal.bundle/desktop';
-import { ToastMessages } from '../../../components/primitives/ToastMessages/ToastMessages';
-import { useToastMessages } from '../../../components/primitives/ToastMessages/useToastMessages';
+import { Button } from '../../../components/ui/Button';
+import { Dialog } from '../../../components/ui/Dialog';
+import { ToastMessages } from '../../../components/ui/ToastMessages';
+import { useToastMessages } from '../../../components/ui/useToastMessages';
 import { isMobileBrowser } from '../../../lib/browser';
+import { cn } from '../../../lib/cn';
 import { openFileDialog, readAsText, saveFile } from '../../../lib/files';
 import { getMessage } from '../../../lib/language';
 import { deepEqual, getByPath } from '../../../lib/utils/object';
@@ -39,14 +31,6 @@ import { AppConfigType } from '../../../types/runtime';
 import { generateTree } from './OptionsPage.utils/generateTree';
 import { OptionsGroup, OptionsTree } from './OptionsTree/OptionsTree';
 import { PageSection } from './PageSection/PageSection';
-
-import './OptionsPage.css';
-
-export const cnOptionsPage = cn('OptionsPage');
-
-export const OptionsModalsContext = createContext<
-	React.RefObject<HTMLDivElement> | undefined
->(undefined);
 
 type Errors = null | Record<string, string>;
 
@@ -595,66 +579,61 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 	const editMode = modifiedConfig !== null;
 	return (
 		<Page>
-			<div className={cnOptionsPage()}>
-				<div className={cnOptionsPage('Page', { editMode })}>
-					<PageSection title={getMessage('settings_pageTitle')} level={1}>
-						<div
-							className={cnOptionsPage('Container', {}, [
-								cnOptionsPage('IndentMixin', { horizontal: true }),
-							])}
-						>
-							<LayoutFlow
-								direction={isMobile ? 'vertical' : 'horizontal'}
-								indent="l"
-							>
-								<Button
-									view="action"
-									onPress={resetConfig}
-									width={isMobile ? 'max' : undefined}
-								>
-									{getMessage('settings_button_reset')}
-								</Button>
-								<Button
-									onPress={importConfig}
-									width={isMobile ? 'max' : undefined}
-								>
-									{getMessage('settings_button_import')}
-								</Button>
-								{!isMobile && (
-									<Button
-										onPress={exportConfig}
-										width={isMobile ? 'max' : undefined}
-									>
-										{getMessage('settings_button_export')}
-									</Button>
-								)}
-							</LayoutFlow>
-						</div>
-
-						<div className={cnOptionsPage('OptionsTree')}>
-							<OptionsTree
-								tree={configTree}
-								errors={errors ?? undefined}
-								config={config}
-								modifiedConfig={modifiedConfig}
-								setOptionValue={setOptionValue}
-							/>
-						</div>
-					</PageSection>
-
-					<ToastMessages
-						messages={messages}
-						haltMessages={haltMessages}
-						deleteMessage={deleteMessage}
-					/>
-				</div>
-
-				{editMode ? (
-					<div
-						className={cnOptionsPage('ConfirmMenu', {}, [
-							cnOptionsPage('IndentMixin', { horizontal: true }),
-						])}
+			<div
+				className={cn(
+					'mx-auto max-w-[820px] px-[20px] pt-[28px]',
+					editMode ? 'pb-[96px]' : 'pb-[40px]',
+				)}
+			>
+				<PageSection title={getMessage('settings_pageTitle')} level={1}>
+					<LayoutFlow
+						direction={isMobile ? 'vertical' : 'horizontal'}
+						indent="m"
 					>
+						<Button
+							view="action"
+							onPress={resetConfig}
+							width={isMobile ? 'max' : undefined}
+						>
+							{getMessage('settings_button_reset')}
+						</Button>
+						<Button
+							onPress={importConfig}
+							width={isMobile ? 'max' : undefined}
+						>
+							{getMessage('settings_button_import')}
+						</Button>
+						{!isMobile && (
+							<Button
+								onPress={exportConfig}
+								width={isMobile ? 'max' : undefined}
+							>
+								{getMessage('settings_button_export')}
+							</Button>
+						)}
+					</LayoutFlow>
+
+					<div className="mt-[8px] flex flex-col gap-[20px]">
+						<OptionsTree
+							tree={configTree}
+							errors={errors ?? undefined}
+							config={config}
+							modifiedConfig={modifiedConfig}
+							setOptionValue={setOptionValue}
+						/>
+					</div>
+				</PageSection>
+
+				<ToastMessages
+					messages={messages}
+					haltMessages={haltMessages}
+					deleteMessage={deleteMessage}
+				/>
+			</div>
+
+			{editMode && (
+				<div className="fixed right-0 bottom-0 left-0 z-20 flex justify-center border-t border-[var(--border)] bg-[var(--popup-bg)]/95 px-[20px] py-[12px] shadow-[var(--popup-shadow)] backdrop-blur-[6px]">
+					<div className="flex w-full max-w-[820px] items-center gap-[10px]">
 						<Button view="action" onPress={saveChanges}>
 							{getMessage('settings_button_saveChanges')}
 						</Button>
@@ -662,87 +641,61 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 							{getMessage('settings_button_cancel')}
 						</Button>
 					</div>
-				) : undefined}
+				</div>
+			)}
 
-				<div ref={windowsStackRef} />
+			<div ref={windowsStackRef} />
 
-				<OptionsModalsContext.Provider value={windowsStackRef}>
-					<Modal
-						visible={webdavCorruptDialogDetail != null}
-						onClose={closeWebdavCorruptDialog}
-						scope={windowsStackRef}
-						preventBodyScroll
-					>
-						<div className={cnOptionsPage('WebdavCorruptDialog')}>
-							<ModalLayout
-								title={getMessage(
-									'settings_dialog_syncWebdav_corruptRemote_title',
+			<Dialog
+				open={webdavCorruptDialogDetail != null}
+				onClose={closeWebdavCorruptDialog}
+			>
+				<ModalLayout
+					title={getMessage('settings_dialog_syncWebdav_corruptRemote_title')}
+					footer={[
+						<Button
+							key="force"
+							view="action"
+							disabled={webdavForcePushProcess}
+							onPress={forcePushWebDAV}
+						>
+							{getMessage(
+								'settings_dialog_syncWebdav_corruptRemote_forcePush',
+							)}
+						</Button>,
+						<Button
+							key="cancel"
+							disabled={webdavForcePushProcess}
+							onPress={closeWebdavCorruptDialog}
+						>
+							{getMessage(
+								'settings_dialog_syncWebdav_corruptRemote_cancel',
+							)}
+						</Button>,
+					]}
+				>
+					<LayoutFlow direction="vertical" indent="m">
+						<p className="m-0 text-[13px] leading-[19px] text-[var(--fg)]">
+							{getMessage('settings_dialog_syncWebdav_corruptRemote_intro')}
+						</p>
+						<div className="flex flex-col gap-[6px]">
+							<div className="text-[12px] font-medium text-[var(--fg-muted)]">
+								{getMessage(
+									'settings_dialog_syncWebdav_corruptRemote_blockedBy',
 								)}
-								footer={[
-									<Button
-										key="force"
-										view="action"
-										disabled={webdavForcePushProcess}
-										onPress={forcePushWebDAV}
-									>
-										{getMessage(
-											'settings_dialog_syncWebdav_corruptRemote_forcePush',
-										)}
-									</Button>,
-									<Button
-										key="cancel"
-										disabled={webdavForcePushProcess}
-										onPress={closeWebdavCorruptDialog}
-									>
-										{getMessage(
-											'settings_dialog_syncWebdav_corruptRemote_cancel',
-										)}
-									</Button>,
-								]}
-							>
-								<LayoutFlow direction="vertical" indent="m">
-									<p className={cnOptionsPage('WebdavCorruptIntro')}>
-										{getMessage(
-											'settings_dialog_syncWebdav_corruptRemote_intro',
-										)}
-									</p>
-									<div
-										className={cnOptionsPage(
-											'WebdavCorruptBlockedBy',
-										)}
-									>
-										<div
-											className={cnOptionsPage(
-												'WebdavCorruptBlockedByLabel',
-											)}
-										>
-											{getMessage(
-												'settings_dialog_syncWebdav_corruptRemote_blockedBy',
-											)}
-										</div>
-										<pre
-											className={cnOptionsPage(
-												'WebdavCorruptBlockedByDetail',
-											)}
-										>
-											{webdavCorruptDialogDetail ?? ''}
-										</pre>
-									</div>
-									<p
-										className={cnOptionsPage(
-											'WebdavCorruptForcePushWarning',
-										)}
-									>
-										{getMessage(
-											'settings_dialog_syncWebdav_corruptRemote_forcePushWarning',
-										)}
-									</p>
-								</LayoutFlow>
-							</ModalLayout>
+							</div>
+							<pre className="m-0 max-h-[200px] overflow-auto rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-[10px] font-mono text-[12px] whitespace-pre-wrap text-[var(--fg)]">
+								{webdavCorruptDialogDetail ?? ''}
+							</pre>
 						</div>
-					</Modal>
-				</OptionsModalsContext.Provider>
-			</div>
+						<p className="m-0 text-[12px] leading-[18px] text-[var(--danger)]">
+							{getMessage(
+								'settings_dialog_syncWebdav_corruptRemote_forcePushWarning',
+							)}
+						</p>
+					</LayoutFlow>
+				</ModalLayout>
+			</Dialog>
 		</Page>
 	);
 };

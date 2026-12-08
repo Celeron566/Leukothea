@@ -1,8 +1,6 @@
-import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bundle/desktop';
-import { Spinner } from 'react-elegant-ui/esm/components/Spinner/Spinner.bundle/desktop';
-import InfiniteScroll from 'react-infinite-scroller';
-import { cn } from '@bem-react/classname';
+import { FC, useCallback, useEffect, useRef, useState } from 'react';
+import { History, Trash2 } from 'lucide-react';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 import {
 	ITranslationHistoryEntryWithKey,
@@ -11,10 +9,11 @@ import {
 import { DictionaryButton } from '../../../../components/controls/DictionaryButton/DictionaryButton';
 import { LayoutFlow } from '../../../../components/layouts/LayoutFlow/LayoutFlow';
 import { TranslationCard } from '../../../../components/layouts/TranslationCard/TranslationCard';
-import { Button } from '../../../../components/primitives/Button/Button.bundle/universal';
-import { Icon } from '../../../../components/primitives/Icon/Icon.bundle/desktop';
-import { Notification } from '../../../../components/primitives/Notification/Notification.bundle/universal';
-import { Textinput } from '../../../../components/primitives/Textinput/Textinput.bundle/desktop';
+import { Alert } from '../../../../components/ui/Alert';
+import { Button } from '../../../../components/ui/Button';
+import { Checkbox } from '../../../../components/ui/Checkbox';
+import { Input } from '../../../../components/ui/Input';
+import { Spinner } from '../../../../components/ui/Spinner';
 import { useConcurrentTTS } from '../../../../lib/hooks/useConcurrentTTS';
 import { useConfirm } from '../../../../lib/hooks/useConfirm';
 import { useDebouncedInput } from '../../../../lib/hooks/useDebouncedInput';
@@ -24,10 +23,6 @@ import {
 	clearTranslationHistory,
 	deleteTranslationHistoryEntry,
 } from '../../../../messaging/client';
-
-import './TranslationsHistory.css';
-
-export const cnTranslationsHistory = cn('TranslationsHistory');
 
 export type TranslationsHistoryFetcher = (
 	options?: TranslationHistoryFetcherOptions,
@@ -41,6 +36,7 @@ export type TranslationsHistoryProps = {
 };
 
 const TRANSLATIONS_PER_PAGE = 100;
+
 export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 	translations,
 	hasMoreTranslations,
@@ -95,7 +91,6 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 	useEffect(() => {
 		const currentPlayedTTS = ttsState.current ? ttsState.current.id : null;
 
-		// Stop for empty translations or when current played entry removed
 		if (
 			translations.length === 0 ||
 			(currentPlayedTTS &&
@@ -132,7 +127,6 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 
 	const keyboardModifiers = useKeyboardModifiers();
 
-	// Toggle checkbox
 	const lastCheckbox = useRef<null | number>(null);
 	const toggleCheckbox = useCallback(
 		(id: number) => {
@@ -149,7 +143,6 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 						checkpoints++;
 					}
 
-					// Skip if checkpoint still didn't found
 					if (checkpoints === 0) continue;
 
 					keys.push(item.key);
@@ -167,11 +160,11 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 				isMultiSelect && lastCheckbox.current
 					? getTranslationsKeysRange(lastCheckbox.current, id)
 					: [id];
-			keysList.forEach((id) => {
+			keysList.forEach((entryId) => {
 				if (isSelected) {
-					delete newState[id];
+					delete newState[entryId];
 				} else {
-					newState[id] = true;
+					newState[entryId] = true;
 				}
 			});
 
@@ -183,13 +176,11 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 
 	const selectedItemsNumber = Object.keys(checkedItems).length;
 	const toggleSelectionAll = useCallback(() => {
-		// Empty selection
 		const selectedItems: Record<number, any> = {};
 
 		const shouldSelectAll =
 			selectedItemsNumber === 0 || selectedItemsNumber < translations.length;
 		if (shouldSelectAll) {
-			// Select all
 			translations.forEach(({ key }) => {
 				selectedItems[key] = true;
 			});
@@ -233,7 +224,6 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 	}, [checkedItems, requestConfirm, updateTranslations]);
 
 	const deleteAllEntries = useCallback(() => {
-		// TODO: add modal window to select options to delete
 		requestConfirm({
 			message: getMessage('history_message_clearHistoryConfirmation'),
 			onAccept: () => {
@@ -256,163 +246,211 @@ export const TranslationsHistory: FC<TranslationsHistoryProps> = ({
 		translations.length !== 0 &&
 		translations.length !== selectedItemsNumber;
 
-	return (
-		<div className={cnTranslationsHistory()}>
-			<LayoutFlow indent="2xl">
-				<div className={cnTranslationsHistory('Header')}>
-					<div className={cnTranslationsHistory('TitleRow')}>
-						<span className={cnTranslationsHistory('IconBadge')}>
-							<Icon glyph="history" scalable={false} />
-						</span>
-						<h1 className={cnTranslationsHistory('Title')}>
-							{getMessage('history_pageTitle')}
-						</h1>
-						{translations.length > 0 && (
-							<span className={cnTranslationsHistory('Counter')}>
-								{translations.length}
-							</span>
-						)}
-					</div>
-					<p className={cnTranslationsHistory('Description')}>
-						{getMessage('popup_hub_history_description')}
-					</p>
-				</div>
+	const listRef = useRef<HTMLDivElement>(null);
+	const virtualizer = useWindowVirtualizer({
+		count: hasMoreTranslations ? translations.length + 1 : translations.length,
+		estimateSize: () => 180,
+		overscan: 6,
+		scrollMargin: listRef.current?.offsetTop ?? 0,
+	});
 
-				{!isHistoryEnabled && (
-					<Notification type="default">
-						{getLocalizedNode({
-							messageName: 'history_notification_disabled',
-							slots: {
-								preferences: buildLink(`/options.html`),
-							},
-						})}
-					</Notification>
-				)}
-				<Textinput
-					hasClear
-					className={cnTranslationsHistory('Search')}
-					placeholder={getMessage('history_searchPlaceholder')}
-					value={searchInput.value}
-					onInputText={searchInput.setValue}
-					onClearClick={() => {
-						searchInput.setValue('');
-					}}
+	const virtualItems = virtualizer.getVirtualItems();
+	const lastVirtualItem = virtualItems[virtualItems.length - 1];
+	const requestedCursorRef = useRef<number | null>(null);
+
+	useEffect(() => {
+		requestedCursorRef.current = null;
+	}, [search, translations.length]);
+
+	useEffect(() => {
+		if (!hasMoreTranslations || lastVirtualItem === undefined) return;
+		if (lastVirtualItem.index < translations.length - 1) return;
+
+		const lastKey =
+			translations.length > 0 ? translations[translations.length - 1].key : null;
+		if (lastKey === null || requestedCursorRef.current === lastKey) return;
+
+		requestedCursorRef.current = lastKey;
+		getMoreTranslations();
+	}, [getMoreTranslations, hasMoreTranslations, lastVirtualItem, translations]);
+
+	return (
+		<LayoutFlow indent="xl">
+			<div className="flex flex-col gap-[6px]">
+				<div className="flex items-center gap-[10px]">
+					<span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--selection-bg)] text-[var(--accent)]">
+						<History className="h-[20px] w-[20px]" />
+					</span>
+					<h1 className="m-0 text-[22px] leading-[28px] font-bold text-[var(--fg)]">
+						{getMessage('history_pageTitle')}
+					</h1>
+					{translations.length > 0 && (
+						<span className="rounded-full bg-[var(--surface)] px-[10px] py-[2px] text-[12px] font-medium text-[var(--fg-muted)]">
+							{translations.length}
+						</span>
+					)}
+				</div>
+				<p className="m-0 text-[13px] leading-[19px] text-[var(--fg-muted)]">
+					{getMessage('popup_hub_history_description')}
+				</p>
+			</div>
+
+			{!isHistoryEnabled && (
+				<Alert variant="warning">
+					{getLocalizedNode({
+						messageName: 'history_notification_disabled',
+						slots: {
+							preferences: buildLink(`/options.html`),
+						},
+					})}
+				</Alert>
+			)}
+
+			<Input
+				hasClear
+				placeholder={getMessage('history_searchPlaceholder')}
+				value={searchInput.value}
+				onInputText={searchInput.setValue}
+				onClearClick={() => {
+					searchInput.setValue('');
+				}}
+			/>
+
+			<LayoutFlow direction="horizontal" indent="m">
+				<Checkbox
+					indeterminate={isIndeterminateTranslationsSelection}
+					checked={hasSelectedTranslations}
+					onCheckedChange={toggleSelectionAll}
+					disabled={translations.length === 0}
+					title={getMessage('history_controls_selectAll')}
 				/>
 
-				<div className={cnTranslationsHistory('ActionBar')}>
-					<LayoutFlow direction="horizontal" indent="m">
-						<Checkbox
-							indeterminate={isIndeterminateTranslationsSelection}
-							checked={hasSelectedTranslations}
-							setChecked={toggleSelectionAll}
-							disabled={translations.length === 0}
-							title={getMessage('history_controls_selectAll')}
-						/>
-
-						<Button
-							view="default"
-							onPress={deleteSelectedEntries}
-							disabled={selectedItemsNumber === 0}
-						>
-							{getMessage('history_controls_deleteSelected')}
-						</Button>
-
-						<Button
-							view="default"
-							onPress={deleteAllEntries}
-							disabled={translations.length === 0}
-						>
-							{getMessage('history_controls_clearHistory')}
-						</Button>
-					</LayoutFlow>
-				</div>
-
-				{noEntriesMessage && (
-					<div className={cnTranslationsHistory('EmptyResults')}>
-						<div className={cnTranslationsHistory('EmptyResultsContent')}>
-							{noEntriesMessage}
-							{search !== '' && (
-								<Button
-									view="action"
-									onPress={() => {
-										searchInput.setValue('');
-									}}
-								>
-									{getMessage('dictionary_resetFilters')}
-								</Button>
-							)}
-						</div>
-					</div>
-				)}
-
-				<InfiniteScroll
-					loadMore={getMoreTranslations}
-					hasMore={hasMoreTranslations}
-					threshold={50}
-					loader={
-						<div
-							className={cnTranslationsHistory('InfinityScrollLoader')}
-							key="loader"
-						>
-							<Spinner view="primitive" progress />
-						</div>
-					}
+				<Button
+					view="default"
+					onPress={deleteSelectedEntries}
+					disabled={selectedItemsNumber === 0}
 				>
-					{translations.map(({ data, key }) => {
-						const { translation, timestamp } = data;
-						return (
-							<TranslationCard
-								key={key}
-								translation={translation}
-								timestamp={timestamp}
-								searchQuery={search}
-								onPressTTS={(target) => {
-									if (target === 'original') {
-										toggleTTS(
-											key,
-											translation.from,
-											translation.originalText,
-										);
-									} else {
-										toggleTTS(
-											key,
-											translation.to,
-											translation.translatedText,
-										);
-									}
+					{getMessage('history_controls_deleteSelected')}
+				</Button>
+
+				<Button
+					view="default"
+					onPress={deleteAllEntries}
+					disabled={translations.length === 0}
+				>
+					{getMessage('history_controls_clearHistory')}
+				</Button>
+			</LayoutFlow>
+
+			{noEntriesMessage && (
+				<div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[24px] text-center text-[14px] text-[var(--fg-muted)]">
+					<div className="flex flex-col items-center gap-[10px]">
+						<span>{noEntriesMessage}</span>
+						{search !== '' && (
+							<Button
+								view="action"
+								onPress={() => {
+									searchInput.setValue('');
 								}}
-								headStartSlot={
-									<Checkbox
-										checked={key in checkedItems}
-										setChecked={() => {
-											toggleCheckbox(key);
+							>
+								{getMessage('dictionary_resetFilters')}
+							</Button>
+						)}
+					</div>
+				</div>
+			)}
+
+			<div ref={listRef} className="w-full">
+				<div
+					style={{
+						height: `${virtualizer.getTotalSize()}px`,
+						width: '100%',
+						position: 'relative',
+					}}
+				>
+					{virtualItems.map((virtualItem) => {
+						const isLoaderRow = virtualItem.index >= translations.length;
+						const entry = translations[virtualItem.index];
+
+						return (
+							<div
+								key={isLoaderRow ? 'loader' : entry.key}
+								data-index={virtualItem.index}
+								ref={virtualizer.measureElement}
+								style={{
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									width: '100%',
+									transform: `translateY(${
+										virtualItem.start -
+										virtualizer.options.scrollMargin
+									}px)`,
+								}}
+								className="pb-[12px]"
+							>
+								{isLoaderRow ? (
+									<div className="flex justify-center py-[16px]">
+										<Spinner />
+									</div>
+								) : (
+									<TranslationCard
+										translation={entry.data.translation}
+										timestamp={entry.data.timestamp}
+										searchQuery={search}
+										onPressTTS={(target) => {
+											if (target === 'original') {
+												toggleTTS(
+													entry.key,
+													entry.data.translation.from,
+													entry.data.translation.originalText,
+												);
+											} else {
+												toggleTTS(
+													entry.key,
+													entry.data.translation.to,
+													entry.data.translation.translatedText,
+												);
+											}
 										}}
-										title={getMessage('history_control_selectEntry')}
+										headStartSlot={
+											<Checkbox
+												checked={entry.key in checkedItems}
+												onCheckedChange={() => {
+													toggleCheckbox(entry.key);
+												}}
+												title={getMessage(
+													'history_control_selectEntry',
+												)}
+											/>
+										}
+										controlPanelSlot={
+											<>
+												<DictionaryButton
+													translation={entry.data.translation}
+												/>
+												<Button
+													view="clear"
+													size="s"
+													onPress={() => {
+														deleteEntry(entry.key);
+													}}
+													title={getMessage(
+														'common_action_removeFromDictionary',
+													)}
+													iconOnly
+												>
+													<Trash2 className="h-[15px] w-[15px]" />
+												</Button>
+											</>
+										}
 									/>
-								}
-								controlPanelSlot={
-									<>
-										<DictionaryButton translation={translation} />
-										<Button
-											view="clear"
-											size="s"
-											onPress={() => {
-												deleteEntry(key);
-											}}
-											title={getMessage(
-												'common_action_removeFromDictionary',
-											)}
-											content="icon"
-										>
-											<Icon glyph="delete" scalable={false} />
-										</Button>
-									</>
-								}
-							/>
+								)}
+							</div>
 						);
 					})}
-				</InfiniteScroll>
-			</LayoutFlow>
-		</div>
+				</div>
+			</div>
+		</LayoutFlow>
 	);
 };

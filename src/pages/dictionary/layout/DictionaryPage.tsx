@@ -1,18 +1,18 @@
-import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bundle/desktop';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Trash2 } from 'lucide-react';
 import Papa from 'papaparse';
-import { cn } from '@bem-react/classname';
 
 import { ITranslationEntryWithKey } from '../../../app/Background/Dictionary/data';
 import { LayoutFlow } from '../../../components/layouts/LayoutFlow/LayoutFlow';
 import { Page } from '../../../components/layouts/Page/Page';
 import { TranslationCard } from '../../../components/layouts/TranslationCard/TranslationCard';
-import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
-import { Icon } from '../../../components/primitives/Icon/Icon.bundle/desktop';
-import { Textinput } from '../../../components/primitives/Textinput/Textinput.bundle/desktop';
-import { ToastMessages } from '../../../components/primitives/ToastMessages/ToastMessages';
-import { useToastMessages } from '../../../components/primitives/ToastMessages/useToastMessages';
+import { Button } from '../../../components/ui/Button';
+import { Checkbox } from '../../../components/ui/Checkbox';
+import { Input } from '../../../components/ui/Input';
+import { ToastMessages } from '../../../components/ui/ToastMessages';
+import { useToastMessages } from '../../../components/ui/useToastMessages';
 import { isMobileBrowser } from '../../../lib/browser';
+import { cn } from '../../../lib/cn';
 import { saveFile } from '../../../lib/files';
 import { useConcurrentTTS } from '../../../lib/hooks/useConcurrentTTS';
 import { useConfirm } from '../../../lib/hooks/useConfirm';
@@ -26,10 +26,6 @@ import {
 	getTranslations,
 } from '../../../messaging/client';
 import { ITranslation } from '../../../types/translation/Translation';
-
-import './DictionaryPage.css';
-
-export const cnDictionaryPage = cn('DictionaryPage');
 
 // TODO: implement as option
 export interface IDictionaryPageProps {
@@ -310,10 +306,8 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 		// Empty content
 		if (entries.length === 0)
 			return (
-				<div className={cnDictionaryPage('NotFoundMessage')}>
-					<div className={cnDictionaryPage('NotFoundMessageContent')}>
-						{getMessage('dictionary_emptyDictionary')}
-					</div>
+				<div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[24px] text-center text-[14px] text-[var(--fg-muted)]">
+					{getMessage('dictionary_emptyDictionary')}
 				</div>
 			);
 
@@ -324,7 +318,6 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 				: entries.filter((entry) => {
 						const translation = entry.data.translation;
 
-						// Match text
 						return isTextsContainsSubstring(
 							search,
 							[translation.originalText, translation.translatedText],
@@ -335,9 +328,9 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 		// Empty content
 		if (filteredEntries.length === 0)
 			return (
-				<div className={cnDictionaryPage('NotFoundMessage')}>
-					<div className={cnDictionaryPage('NotFoundMessageContent')}>
-						{getMessage('dictionary_notFoundEntries') + ' '}
+				<div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[24px] text-center text-[14px] text-[var(--fg-muted)]">
+					<div className="flex flex-col items-center gap-[10px]">
+						<span>{getMessage('dictionary_notFoundEntries')}</span>
 						<Button view="action" onPress={resetFilters}>
 							{getMessage('dictionary_resetFilters')}
 						</Button>
@@ -364,7 +357,7 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 					headStartSlot={
 						<Checkbox
 							checked={key in checkedItems}
-							setChecked={() => {
+							onCheckedChange={() => {
 								toggleCheckbox(key);
 							}}
 							title={getMessage('history_control_selectEntry')}
@@ -376,9 +369,9 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 							size="s"
 							onPress={() => remove(key)}
 							title={getMessage('common_action_removeFromDictionary')}
-							content="icon"
+							iconOnly
 						>
-							<Icon glyph="delete" scalable={false} />
+							<Trash2 className="h-[15px] w-[15px]" />
 						</Button>
 					}
 				/>
@@ -395,81 +388,79 @@ export const DictionaryPage: FC<IDictionaryPageProps> = ({ confirmDelete = true 
 
 	return (
 		<Page loading={entries === null}>
-			<div className={cnDictionaryPage({ mobile: isMobile })}>
-				<LayoutFlow indent="2xl">
-					<div className={cnDictionaryPage('Header')}>
-						<div className={cnDictionaryPage('TitleRow')}>
-							<span className={cnDictionaryPage('IconBadge')}>
-								<Icon glyph="dictionary" scalable={false} />
+			<div
+				className={cn(
+					'mx-auto max-w-[900px] px-[20px] py-[28px]',
+					isMobile && 'px-[12px] py-[16px]',
+				)}
+			>
+				<LayoutFlow indent="xl">
+					<div className="flex flex-col gap-[6px]">
+						<div className="flex items-center gap-[10px]">
+							<span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--selection-bg)] text-[var(--accent)]">
+								<BookOpen className="h-[20px] w-[20px]" />
 							</span>
-							<h1 className={cnDictionaryPage('Title')}>
+							<h1 className="m-0 text-[22px] leading-[28px] font-bold text-[var(--fg)]">
 								{getMessage('dictionary_pageTitle')}
 							</h1>
 							{entries !== null && (
-								<span className={cnDictionaryPage('Counter')}>
+								<span className="rounded-full bg-[var(--surface)] px-[10px] py-[2px] text-[12px] font-medium text-[var(--fg-muted)]">
 									{entries.length}
 								</span>
 							)}
 						</div>
-						<p className={cnDictionaryPage('Description')}>
+						<p className="m-0 text-[13px] leading-[19px] text-[var(--fg-muted)]">
 							{getMessage('dictionary_description')}
 						</p>
 					</div>
 
-					<Textinput
+					<Input
 						placeholder={getMessage('dictionary_searchPlaceholder')}
 						value={searchInput.value}
 						onInputText={searchInput.setValue}
-						className={cnDictionaryPage('SearchControl')}
 						onClearClick={() => {
 							searchInput.setValue('');
 						}}
 						hasClear
 					/>
 
-					<LayoutFlow indent="l" className={cnDictionaryPage('MainContainer')}>
-						<div className={cnDictionaryPage('ActionBar')}>
-							<LayoutFlow indent="m" direction="horizontal">
-								<Checkbox
-									indeterminate={isIndeterminateTranslationsSelection}
-									checked={hasSelectedTranslations}
-									setChecked={toggleSelectionAll}
-									disabled={entries === null || entries.length === 0}
-									title={getMessage('history_controls_selectAll')}
-								/>
+					<LayoutFlow indent="l">
+						<LayoutFlow indent="m" direction="horizontal">
+							<Checkbox
+								indeterminate={isIndeterminateTranslationsSelection}
+								checked={hasSelectedTranslations}
+								onCheckedChange={toggleSelectionAll}
+								disabled={entries === null || entries.length === 0}
+								title={getMessage('history_controls_selectAll')}
+							/>
 
+							<Button
+								view="default"
+								onPress={deleteSelectedEntries}
+								disabled={selectedItemsNumber === 0}
+							>
+								{getMessage('history_controls_deleteSelected')}
+							</Button>
+
+							{!isMobile && (
 								<Button
 									view="default"
-									onPress={deleteSelectedEntries}
-									disabled={selectedItemsNumber === 0}
-								>
-									{getMessage('history_controls_deleteSelected')}
-								</Button>
-
-								{!isMobile && (
-									<Button
-										view="default"
-										onPress={exportDictionary}
-										disabled={
-											entries === null || entries.length === 0
-										}
-									>
-										{getMessage('dictionary_button_export')}
-									</Button>
-								)}
-								<Button
-									view="default"
-									onPress={removeAll}
+									onPress={exportDictionary}
 									disabled={entries === null || entries.length === 0}
 								>
-									{getMessage('dictionary_button_removeAll')}
+									{getMessage('dictionary_button_export')}
 								</Button>
-							</LayoutFlow>
-						</div>
+							)}
+							<Button
+								view="default"
+								onPress={removeAll}
+								disabled={entries === null || entries.length === 0}
+							>
+								{getMessage('dictionary_button_removeAll')}
+							</Button>
+						</LayoutFlow>
 
-						<div className={cnDictionaryPage('Entries')}>
-							{renderedEntries}
-						</div>
+						<div className="flex flex-col gap-[12px]">{renderedEntries}</div>
 					</LayoutFlow>
 				</LayoutFlow>
 			</div>

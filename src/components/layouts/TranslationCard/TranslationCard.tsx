@@ -1,16 +1,12 @@
-import React, { FC, ReactNode } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, ReactNode } from 'react';
+import { Volume2 } from 'lucide-react';
 
 import { isMobileBrowser } from '../../../lib/browser';
+import { cn } from '../../../lib/cn';
 import { getLanguageNameByCode } from '../../../lib/language';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
 import { ITranslation } from '../../../types/translation/Translation';
-import { Button } from '../../primitives/Button/Button.bundle/desktop';
-import { Icon } from '../../primitives/Icon/Icon.bundle/desktop';
-
-import './TranslationCard.css';
-
-export const cnTranslationCard = cn('TranslationCard');
+import { Button } from '../../ui/Button';
 
 export type TranslationCardProps = {
 	translation: ITranslation;
@@ -44,7 +40,10 @@ const renderHighlightedText = (text: string, query?: string): ReactNode => {
 			parts.push(text.slice(lastIndex, matchIndex));
 		}
 		parts.push(
-			<mark key={lastIndex} className={cnTranslationCard('Highlight')}>
+			<mark
+				key={lastIndex}
+				className="rounded-[3px] bg-amber-300/60 px-[2px] text-inherit dark:bg-amber-400/30"
+			>
 				{text.slice(matchIndex, matchIndex + queryLen)}
 			</mark>,
 		);
@@ -70,60 +69,68 @@ export const TranslationCard: FC<TranslationCardProps> = ({
 	controlPanelSlot,
 	headStartSlot,
 }) => {
-	// TODO: make option to choose translation layout direction
-	const layout = isMobileBrowser() ? 'vertical' : 'horizontal';
+	const isMobile = isMobileBrowser();
 
 	return (
-		<div className={cnTranslationCard({ layout })}>
-			<div className={cnTranslationCard('Head')}>
-				<div className={cnTranslationCard('Meta')}>
+		<div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[12px]">
+			<div className="mb-[10px] flex items-center justify-between gap-[8px]">
+				<div className="flex items-center gap-[8px]">
 					{headStartSlot}
 					{timestamp && (
-						<span className={cnTranslationCard('Date')}>
+						<span className="text-[12px] text-[var(--fg-muted)]">
 							{new Date(timestamp).toLocaleDateString()}
 						</span>
 					)}
 				</div>
-				<div className={cnTranslationCard('Control')}>{controlPanelSlot}</div>
+				<div className="flex items-center gap-[4px]">{controlPanelSlot}</div>
 			</div>
-			<div className={cnTranslationCard('Content')}>
-				<div className={cnTranslationCard('TextContainer')}>
-					<div className={cnTranslationCard('TextAction')}>
+
+			<div
+				className={cn(
+					'grid gap-[10px]',
+					isMobile ? 'grid-cols-1' : 'grid-cols-2',
+				)}
+			>
+				<div className="flex flex-col gap-[6px] rounded-[8px] bg-[var(--surface-subtle)] p-[10px]">
+					<div className="flex items-center gap-[6px]">
 						<Button
 							onPress={() => {
 								onPressTTS('original');
 							}}
 							view="clear"
 							size="s"
+							iconOnly
 						>
-							<Icon glyph="volume-up" scalable={false} />
+							<Volume2 className="h-[15px] w-[15px]" />
 						</Button>
 
-						<span className={cnTranslationCard('Lang')}>
+						<span className="text-[12px] font-medium text-[var(--fg-muted)]">
 							{getLanguageNameByCode(translation.from)}
 						</span>
 					</div>
-					<div className={cnTranslationCard('Text')}>
+					<div className="TranslationCard-Text min-w-0 whitespace-pre-wrap break-words text-[13px] leading-[19px] text-[var(--fg)]">
 						{renderHighlightedText(translation.originalText, searchQuery)}
 					</div>
 				</div>
-				<div className={cnTranslationCard('TextContainer')}>
-					<div className={cnTranslationCard('TextAction')}>
+
+				<div className="flex flex-col gap-[6px] rounded-[8px] bg-[var(--surface-subtle)] p-[10px]">
+					<div className="flex items-center gap-[6px]">
 						<Button
 							onPress={() => {
 								onPressTTS('translation');
 							}}
 							view="clear"
 							size="s"
+							iconOnly
 						>
-							<Icon glyph="volume-up" scalable={false} />
+							<Volume2 className="h-[15px] w-[15px]" />
 						</Button>
 
-						<span className={cnTranslationCard('Lang')}>
+						<span className="text-[12px] font-medium text-[var(--fg-muted)]">
 							{getLanguageNameByCode(translation.to)}
 						</span>
 					</div>
-					<div className={cnTranslationCard('Text', { markdown: true })}>
+					<div className="TranslationCard-Text min-w-0 break-words text-[13px] leading-[19px] text-[var(--fg)]">
 						<SimpleMarkdown text={translation.translatedText} />
 					</div>
 				</div>

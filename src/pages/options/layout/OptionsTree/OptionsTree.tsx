@@ -1,16 +1,15 @@
-import React, { FC, ReactNode, useCallback } from 'react';
-import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bundle/desktop';
+import { FC, ReactNode, useCallback } from 'react';
 
 import { Hotkey } from '../../../../components/controls/Hotkey';
-import { Button } from '../../../../components/primitives/Button/Button.bundle/desktop';
-import { Select } from '../../../../components/primitives/Select/Select.bundle/desktop';
-import { Textarea } from '../../../../components/primitives/Textarea/Textarea.bundle/desktop';
-import { Textinput } from '../../../../components/primitives/Textinput/Textinput.bundle/desktop';
+import { Button } from '../../../../components/ui/Button';
+import { Checkbox } from '../../../../components/ui/Checkbox';
+import { Input } from '../../../../components/ui/Input';
+import { Select } from '../../../../components/ui/Select';
+import { Textarea } from '../../../../components/ui/Textarea';
 import { deepEqual, getByPath } from '../../../../lib/utils/object';
 import { AppConfigType } from '../../../../types/runtime';
 
 import { OptionSection } from '../OptionSection/OptionSection';
-import { cnOptionsPage } from '../OptionsPage';
 import { PageSection } from '../PageSection/PageSection';
 
 export interface OptionSelectList {
@@ -86,9 +85,6 @@ export interface OptionHotkey {
 export interface OptionItem {
 	title?: string;
 	description?: ReactNode;
-	/**
-	 * Path to option property in object
-	 */
 	path?: string;
 	optionContent:
 		| OptionSelectList
@@ -141,8 +137,8 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					return (
 						<Checkbox
 							checked={checked}
-							setChecked={(checked) => {
-								setOptionValueProxy(path, reverse != checked);
+							onCheckedChange={(nextChecked) => {
+								setOptionValueProxy(path, reverse != nextChecked);
 							}}
 							label={option.text}
 						/>
@@ -152,8 +148,8 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					return (
 						<Hotkey
 							value={value}
-							onChange={(value) => {
-								setOptionValueProxy(path, value);
+							onChange={(nextValue) => {
+								setOptionValueProxy(path, nextValue);
 							}}
 						/>
 					);
@@ -164,11 +160,7 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					}
 
 					return (
-						<div
-							className={cnOptionsPage('IndentMixin', {
-								horizontal: true,
-							})}
-						>
+						<div className="flex flex-wrap items-center gap-[12px]">
 							{option.options.map((checkbox, index) => {
 								const optionName = option.valueMap[index];
 								const valueIndex = value.indexOf(optionName);
@@ -179,14 +171,14 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 									<Checkbox
 										key={index}
 										checked={checked}
-										setChecked={(checked) => {
+										onCheckedChange={(nextChecked) => {
 											setOptionValueProxy(
 												path,
 												value
 													.filter((val) => val !== optionName)
 													.concat(
 														(checkbox.reverse ?? false) !==
-															checked
+															nextChecked
 															? [optionName]
 															: [],
 													),
@@ -213,11 +205,11 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					return (
 						<Textarea
 							autoResize
-							state={error !== undefined ? 'error' : undefined}
-							value={Array.isArray(value) ? value.join('\n') : undefined}
+							error={error !== undefined}
+							value={Array.isArray(value) ? value.join('\n') : ''}
 							spellCheck={false}
-							onInputText={(value) => {
-								const parsedArray = value.split('\n');
+							onInputText={(nextValue) => {
+								const parsedArray = nextValue.split('\n');
 								setOptionValueProxy(
 									path,
 									parsedArray.length === 1 && parsedArray[0] === ''
@@ -229,15 +221,13 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					);
 				case 'InputNumber':
 					return (
-						<Textinput
-							state={error !== undefined ? 'error' : undefined}
+						<Input
+							error={error !== undefined}
 							value={
 								value === undefined || value === null ? '' : String(value)
 							}
 							spellCheck={false}
 							onInputText={(rawValue) => {
-								// Keep incomplete numeric text so decimals like "0." can be typed.
-								// Coercing with `+` turns "0." into 0 and blocks values below 1.
 								const isIncompleteNumber =
 									rawValue === '' ||
 									rawValue === '-' ||
@@ -264,7 +254,7 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					return (
 						<Textarea
 							autoResize
-							state={error !== undefined ? 'error' : undefined}
+							error={error !== undefined}
 							value={value ?? ''}
 							placeholder={option.placeholder}
 							spellCheck={option.spellCheck ?? false}
@@ -275,16 +265,14 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					);
 				case 'InputText':
 					return (
-						<Textinput
-							state={error !== undefined ? 'error' : undefined}
+						<Input
+							error={error !== undefined}
 							value={value ?? ''}
 							placeholder={option.placeholder}
 							spellCheck={option.spellCheck ?? false}
-							controlProps={{
-								type: option.password ? 'password' : 'text',
-							}}
-							onInputText={(value) => {
-								setOptionValueProxy(path, value);
+							type={option.password ? 'password' : 'text'}
+							onInputText={(nextValue) => {
+								setOptionValueProxy(path, nextValue);
 							}}
 						/>
 					);
@@ -292,15 +280,13 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					const datalistId = `options-datalist-${path ?? 'field'}`;
 					const currentValue = value ?? '';
 					const input = (
-						<Textinput
-							state={error !== undefined ? 'error' : undefined}
+						<Input
+							error={error !== undefined}
 							value={currentValue}
 							placeholder={option.placeholder}
 							spellCheck={option.spellCheck ?? false}
-							controlProps={{
-								type: option.password ? 'password' : 'text',
-								list: datalistId,
-							}}
+							type={option.password ? 'password' : 'text'}
+							list={datalistId}
 							onInputText={(nextValue) => {
 								setOptionValueProxy(path, nextValue);
 							}}
@@ -314,22 +300,19 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 						</datalist>
 					);
 
-					// Native <datalist> often hides options that don't match the current
-					// input text (e.g. field is "gpt-4o-mini", API returned "gemma-*").
-					// Always show loaded models as explicit pick buttons.
 					const suggestionList =
 						option.suggestions.length > 0 ? (
-							<div className={cnOptionsPage('SuggestionList')}>
+							<div className="flex flex-wrap gap-[6px] pt-[6px]">
 								{option.suggestions.map((suggestion) => {
 									const selected = suggestion === currentValue;
 									return (
 										<Button
 											key={suggestion}
+											size="s"
 											view={selected ? 'action' : 'default'}
 											onPress={() => {
 												setOptionValueProxy(path, suggestion);
 											}}
-											className={cnOptionsPage('SuggestionItem')}
 										>
 											{suggestion}
 										</Button>
@@ -345,12 +328,8 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 								{datalist}
 							</>
 						) : (
-							<div
-								className={cnOptionsPage('InputWithAction', {}, [
-									cnOptionsPage('IndentMixin', { horizontal: true }),
-								])}
-							>
-								{input}
+							<div className="flex items-center gap-[8px]">
+								<div className="min-w-0 flex-1">{input}</div>
 								{datalist}
 								<Button
 									view="default"
@@ -367,21 +346,19 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 						);
 
 					return (
-						<div className={cnOptionsPage('InputWithSuggestions')}>
+						<div className="flex flex-col gap-[4px]">
 							{controls}
 							{suggestionList}
 						</div>
 					);
 				}
 				case 'SelectList': {
-					// Some config fields use `null` for "unset" (e.g. fixedSourceLanguage).
-					// SelectList options encode that as an empty-string id.
 					const selectValue = value === null ? '' : value;
 					return (
 						<Select
 							options={option.options}
 							value={selectValue}
-							setValue={(newValue) => {
+							onValueChange={(newValue) => {
 								const next =
 									path === 'fixedSourceLanguage' && newValue === ''
 										? null
@@ -446,15 +423,9 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 							title={item.title}
 							level={localLevel}
 							key={index}
-							className={cnOptionsPage(
-								globalLevel > 2 ? 'Subgroup' : 'MainGroup',
-							)}
+							className={globalLevel > 2 ? 'pl-[12px]' : 'pt-[4px]'}
 						>
-							<div
-								className={cnOptionsPage('Container', {}, [
-									cnOptionsPage('IndentMixin', { vertical: true }),
-								])}
-							>
+							<div className="flex flex-col gap-[12px]">
 								{renderTree(
 									item.groupContent,
 									item.title !== undefined

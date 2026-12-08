@@ -1,23 +1,15 @@
-import '../../../themes/presets/dark/desktop';
-import '../../../themes/presets/default/desktop';
-
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@bem-react/classname';
 
 import { DictionaryButton } from '../../../components/controls/DictionaryButton/DictionaryButton';
-import { Button } from '../../../components/primitives/Button/Button.bundle/desktop';
-import { Loader } from '../../../components/primitives/Loader/Loader';
+import { Button } from '../../../components/ui/Button';
+import { Loader } from '../../../components/ui/Loader';
+import { ThemeScope } from '../../../components/ui/PortalContainerContext';
 import { getLanguageNameByCode, getMessage } from '../../../lib/language';
 import { SimpleMarkdown } from '../../../lib/simpleMarkdown/SimpleMarkdown';
-import { getThemeByMode, ThemeMode } from '../../../lib/theme/themeMode';
+import { ThemeMode } from '../../../lib/theme/themeMode';
 import { getTranslatorProviderName } from '../../../lib/translators/getTranslatorProviderName';
 import { getAvailableTranslators, getConfig, translate } from '../../../messaging/client';
 import { ITranslation } from '../../../types/translation/Translation';
-
-import './QuickInputPopup.css';
-
-const cnTheme = cn('Theme');
-const cnQuickInputPopup = cn('QuickInputPopup');
 
 export interface QuickInputPopupProps {
 	from: string;
@@ -52,7 +44,6 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 	swapHandler,
 	zIndex = 2147483647,
 }) => {
-	const theme = useMemo(() => getThemeByMode(themeMode), [themeMode]);
 	const [input, setInput] = useState('');
 	const [translated, setTranslated] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -264,14 +255,14 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 	const isSameLang = from === to && to !== null;
 
 	return (
-		<div className={cnQuickInputPopup({}, [cnTheme(theme)])} style={{ zIndex }}>
+		<ThemeScope themeMode={themeMode} style={{ zIndex }} className="fixed inset-0">
 			<div
-				className={cnQuickInputPopup('Overlay')}
+				className="QuickInputPopup-Overlay fixed inset-0 flex items-center justify-center bg-black/45 p-[16px] backdrop-blur-[2px]"
 				onMouseDown={handleOverlayMouseDown}
 				onClick={handleOverlayClick}
 			>
 				<div
-					className={cnQuickInputPopup('Card')}
+					className="flex w-full max-w-[540px] flex-col gap-[12px] rounded-[14px] border border-[var(--popup-border)] bg-[var(--popup-bg)] p-[16px] text-[var(--fg)] shadow-[var(--popup-shadow)]"
 					role="dialog"
 					aria-modal="true"
 					onClick={(evt) => evt.stopPropagation()}
@@ -279,29 +270,29 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 					onMouseUp={resetOverlayMouseDown}
 					onKeyDown={handleHotkeys}
 				>
-					<div className={cnQuickInputPopup('Header')}>
-						<span className={cnQuickInputPopup('TitleText')}>
+					<div className="flex items-center justify-between gap-[8px]">
+						<span className="text-[14px] font-semibold text-[var(--fg)]">
 							{getMessage('quickInput_title')}
 						</span>
-						<span className={cnQuickInputPopup('LangPair')}>
+						<span className="rounded-[6px] bg-[var(--surface)] px-[8px] py-[2px] text-[12px] font-medium text-[var(--fg-muted)]">
 							{fromName} → {toName ?? '—'}
 						</span>
 					</div>
 
 					{isMissingTarget && (
-						<div className={cnQuickInputPopup('Warning')}>
+						<div className="rounded-[6px] border border-amber-500/35 bg-amber-500/10 px-[10px] py-[8px] text-[12px] text-[var(--fg)]">
 							{getMessage('quickInput_fixedNotSet')}
 						</div>
 					)}
 					{isSameLang && (
-						<div className={cnQuickInputPopup('Warning')}>
+						<div className="rounded-[6px] border border-amber-500/35 bg-amber-500/10 px-[10px] py-[8px] text-[12px] text-[var(--fg)]">
 							{getMessage('quickInput_sameLanguage')}
 						</div>
 					)}
 
 					<textarea
 						ref={inputRef}
-						className={cnQuickInputPopup('Textarea')}
+						className="leukothea-scroll min-h-[84px] w-full resize-y rounded-[8px] border border-[var(--border)] bg-[var(--surface-elevated)] p-[10px] font-sans text-[13px] leading-[19px] text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none"
 						placeholder={getMessage('quickInput_placeholder', [fromName])}
 						value={input}
 						onChange={(e) => onChange(e.target.value)}
@@ -309,22 +300,26 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 						spellCheck={false}
 					/>
 
-					<div className={cnQuickInputPopup('Result')}>
+					<div className="leukothea-scroll max-h-[240px] min-h-[54px] overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-[10px]">
 						{isTranslating ? (
-							<Loader className={cnQuickInputPopup('Loader')} />
+							<div className="flex justify-center py-[6px]">
+								<Loader />
+							</div>
 						) : error !== null ? (
-							<div className={cnQuickInputPopup('ErrorWrap')}>
-								<div className={cnQuickInputPopup('Error')}>{error}</div>
+							<div className="flex flex-col items-start gap-[8px]">
+								<div className="text-[13px] text-[var(--danger)]">
+									{error}
+								</div>
 								<Button view="action" size="s" onPress={handleRetry}>
 									{getMessage('common_retry')}
 								</Button>
 							</div>
 						) : translated !== null ? (
-							<div className={cnQuickInputPopup('Translated')}>
+							<div className="break-words text-[13px] leading-[19px] text-[var(--fg)]">
 								<SimpleMarkdown text={translated} />
 							</div>
 						) : (
-							<div className={cnQuickInputPopup('Placeholder')}>
+							<div className="text-[13px] text-[var(--fg-muted)]">
 								{isMissingTarget
 									? getMessage('quickInput_fixedNotSet')
 									: getMessage('quickInput_resultPlaceholder')}
@@ -332,12 +327,12 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 						)}
 					</div>
 
-					<div className={cnQuickInputPopup('Footer')}>
-						<div className={cnQuickInputPopup('FooterActions')}>
+					<div className="flex items-center justify-between gap-[10px]">
+						<div className="flex items-center gap-[8px]">
 							{dictionaryTranslation !== null && (
 								<DictionaryButton translation={dictionaryTranslation} />
 							)}
-							<span className={cnQuickInputPopup('Hint')}>
+							<span className="text-[11px] text-[var(--fg-muted)]">
 								{getMessage('quickInput_footerHint')}
 							</span>
 						</div>
@@ -346,7 +341,7 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 							!isTranslating &&
 							error === null && (
 								<span
-									className={cnQuickInputPopup('Provider')}
+									className="truncate text-[11px] text-[var(--fg-muted)]"
 									title={providerName}
 								>
 									{getMessage('inlineTranslator_translatedBy', [
@@ -357,6 +352,6 @@ export const QuickInputPopup: FC<QuickInputPopupProps> = ({
 					</div>
 				</div>
 			</div>
-		</div>
+		</ThemeScope>
 	);
 };

@@ -1,19 +1,16 @@
-import React, { FC } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, ReactNode } from 'react';
 
-import { Loader } from '../../primitives/Loader/Loader';
-
-import './Page.css';
-
-export const cnPage = cn('Page');
+import { cn } from '../../../lib/cn';
+import { Loader } from '../../ui/Loader';
 
 export interface IPageProps {
 	loading?: boolean;
 	renderWhileLoading?: boolean;
+	children?: ReactNode;
 }
 
 /**
- * Component for represent any standalone page
+ * Standalone extension page shell
  */
 export const Page: FC<IPageProps> = ({
 	children,
@@ -21,15 +18,15 @@ export const Page: FC<IPageProps> = ({
 	renderWhileLoading = false,
 }) => {
 	return (
-		<div className={cnPage()}>
+		<div className="relative min-h-screen bg-[var(--bg)] text-[var(--fg)]">
 			{loading && (
-				<div className={cnPage('Placeholder')}>
+				<div className="fixed inset-0 z-10 flex items-center justify-center bg-[var(--bg)]">
 					<Loader />
 				</div>
 			)}
 
 			{!loading || renderWhileLoading ? (
-				<div className={cnPage('Body', { hidden: loading })}>{children}</div>
+				<div className={cn(loading && 'hidden')}>{children}</div>
 			) : null}
 		</div>
 	);

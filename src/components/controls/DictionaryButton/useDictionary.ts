@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
 
 import { isExtensionContext } from '../../../lib/browser';
+import { useLatestCallback } from '../../../lib/hooks/useLatestCallback';
 import { deepEqual } from '../../../lib/utils/object';
 import {
 	addTranslation,
@@ -39,11 +39,11 @@ export const useDictionary = (translation: ITranslation | null) => {
 
 	const [isInDictionary, setIsInDictionary] = useState(dictionaryEntryId !== null);
 
-	const update = useImmutableCallback(() => {
+	const update = useLatestCallback(() => {
 		getDictionaryEntryId().then(setDictionaryEntryId);
-	}, [getDictionaryEntryId]);
+	});
 
-	const toggle = useImmutableCallback(() => {
+	const toggle = useLatestCallback(() => {
 		const nextState = !isInDictionary;
 		setIsInDictionary(nextState);
 
@@ -81,15 +81,7 @@ export const useDictionary = (translation: ITranslation | null) => {
 				});
 			}
 		}
-	}, [
-		dictionaryEntryId,
-		getDictionaryEntryId,
-		from,
-		to,
-		isInDictionary,
-		originalText,
-		translatedText,
-	]);
+	});
 
 	useEffect(() => {
 		getDictionaryEntryId().then(setDictionaryEntryId);

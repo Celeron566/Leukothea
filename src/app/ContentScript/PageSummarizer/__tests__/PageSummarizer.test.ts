@@ -1,6 +1,5 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { act } from 'react-dom/test-utils';
+import React, { act } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { createObservableStore } from '../../../../lib/store/observableStore';
@@ -95,15 +94,19 @@ describe('extractPageContent', () => {
 
 describe('PageSummarizerPopup', () => {
 	let container: HTMLDivElement;
+	let root: Root;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
 		container = document.createElement('div');
 		document.body.appendChild(container);
+		root = createRoot(container);
 	});
 
 	afterEach(() => {
-		unmountComponentAtNode(container);
+		act(() => {
+			root.unmount();
+		});
 		container.remove();
 	});
 
@@ -115,7 +118,7 @@ describe('PageSummarizerPopup', () => {
 		);
 
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(PageSummarizerPopup, {
 					pageContent: {
 						title: 'Example Page',
@@ -128,7 +131,6 @@ describe('PageSummarizerPopup', () => {
 					themeMode: 'auto',
 					closeHandler: () => undefined,
 				}),
-				container,
 			);
 			await flushPromises();
 		});
@@ -146,7 +148,7 @@ describe('PageSummarizerPopup', () => {
 
 	it('shows empty page message and skips LLM call when extracted text is empty', async () => {
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(PageSummarizerPopup, {
 					pageContent: {
 						title: 'Empty Page',
@@ -159,7 +161,6 @@ describe('PageSummarizerPopup', () => {
 					themeMode: 'light',
 					closeHandler: () => undefined,
 				}),
-				container,
 			);
 			await flushPromises();
 		});
@@ -174,7 +175,7 @@ describe('PageSummarizerPopup', () => {
 			.mockResolvedValueOnce('**TL;DR:**\nRecovered summary.');
 
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(PageSummarizerPopup, {
 					pageContent: {
 						title: 'Retry Page',
@@ -187,7 +188,6 @@ describe('PageSummarizerPopup', () => {
 					themeMode: 'dark',
 					closeHandler: () => undefined,
 				}),
-				container,
 			);
 			await flushPromises();
 		});
@@ -208,10 +208,10 @@ describe('PageSummarizerPopup', () => {
 		expect(container.textContent).toContain('Recovered summary.');
 	});
 
-	it('closes on overlay click only when mousedown also originated on overlay', async () => {
+	it('closes on overlay click only when mousedown also originated on the overlay', async () => {
 		const closeHandler = vi.fn();
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(PageSummarizerPopup, {
 					pageContent: {
 						title: 'Test',
@@ -224,7 +224,6 @@ describe('PageSummarizerPopup', () => {
 					themeMode: 'auto',
 					closeHandler,
 				}),
-				container,
 			);
 			await flushPromises();
 		});

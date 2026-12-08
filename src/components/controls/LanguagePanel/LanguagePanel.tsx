@@ -1,16 +1,12 @@
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 
+import { cn } from '../../../lib/cn';
 import { getLanguageNameByCode, getMessage } from '../../../lib/language';
 import { formatLanguageLabel } from '../../../lib/languageFlag';
 import { addRecentUsedLanguage, getRecentUsedLanguages } from '../../../messaging/client';
-import { Button } from '../../primitives/Button/Button.bundle/desktop';
-import { Icon } from '../../primitives/Icon/Icon.bundle/desktop';
-import { Select } from '../../primitives/Select/Select.bundle/desktop';
-
-import './LanguagePanel.css';
-
-export const cnLanguagePanel = cn('LanguagePanel');
+import { Button } from '../../ui/Button';
+import { Select } from '../../ui/Select';
 
 export interface LanguagePanelProps {
 	languages: string[];
@@ -91,11 +87,9 @@ export const LanguagePanel: FC<LanguagePanelProps> = ({
 					content: formatLabel(value),
 				}))
 				.sort((language1, language2) => {
-					// The lowest the most used
 					const lang1UsageRate = recentLanguages.indexOf(language1.id);
 					const lang2UsageRate = recentLanguages.indexOf(language2.id);
 
-					// Move left the language with lowest index, but not -1
 					if (lang1UsageRate !== -1 || lang2UsageRate !== -1) {
 						if (lang1UsageRate === -1) return 1;
 						if (lang2UsageRate === -1) return -1;
@@ -103,7 +97,6 @@ export const LanguagePanel: FC<LanguagePanelProps> = ({
 						return lang1UsageRate > lang2UsageRate ? -1 : 1;
 					}
 
-					// Sort lexicographically by bare language name (stable without flags)
 					const name1 = getLanguageNameByCode(language1.id);
 					const name2 = getLanguageNameByCode(language2.id);
 					return name1 > name2 ? 1 : name1 < name2 ? -1 : 0;
@@ -117,48 +110,65 @@ export const LanguagePanel: FC<LanguagePanelProps> = ({
 		[auto, formatLabel, options],
 	);
 
+	const handleFromChange = useCallback(
+		(value: string) => {
+			if (setFrom === undefined) return;
+			setFrom(value);
+			void upLanguage(value);
+		},
+		[setFrom, upLanguage],
+	);
+
+	const handleToChange = useCallback(
+		(value: string) => {
+			if (setTo === undefined) return;
+			setTo(value);
+			void upLanguage(value);
+		},
+		[setTo, upLanguage],
+	);
+
+	const isCompact = panelView === 'compact';
+	const isWide = panelView === 'wide';
+
 	return (
-		<span className={cnLanguagePanel({ view: panelView })}>
+		<div
+			className={cn(
+				'inline-flex items-center gap-[6px]',
+				isWide && 'w-full justify-between',
+			)}
+		>
 			<Select
 				options={optionsFrom}
 				value={fromValue}
-				setValue={useCallback(
-					(value) => {
-						if (typeof value !== 'string' || setFrom === undefined) return;
-
-						setFrom(value);
-						upLanguage(value);
-					},
-					[upLanguage, setFrom],
+				onValueChange={handleFromChange}
+				size={isCompact ? 's' : 'm'}
+				className={cn(
+					isCompact ? 'max-w-[140px]' : 'max-w-[180px]',
+					isWide && 'flex-1',
 				)}
-				className={cnLanguagePanel('Select')}
 			/>
 			<Button
-				view="default"
+				view="clear"
 				onPress={swapLanguages}
 				disabled={fromValue === 'auto' || fromValue === toValue || disableSwap}
 				title={getMessage('lang_swap')}
-				content="icon"
+				iconOnly
 				preventFocusOnPress={preventFocusOnPress}
-				className={cnLanguagePanel('Button')}
-				size={mobile ? 'l' : 'm'}
+				size={mobile ? 'l' : isCompact ? 's' : 'm'}
 			>
-				<Icon glyph="swap-horiz" scalable={false} />
+				<ArrowLeftRight className="h-[15px] w-[15px]" />
 			</Button>
 			<Select
 				options={options}
 				value={toValue}
-				setValue={useCallback(
-					(value) => {
-						if (typeof value !== 'string' || setTo === undefined) return;
-
-						setTo(value);
-						upLanguage(value);
-					},
-					[upLanguage, setTo],
+				onValueChange={handleToChange}
+				size={isCompact ? 's' : 'm'}
+				className={cn(
+					isCompact ? 'max-w-[140px]' : 'max-w-[180px]',
+					isWide && 'flex-1',
 				)}
-				className={cnLanguagePanel('Select')}
 			/>
-		</span>
+		</div>
 	);
 };

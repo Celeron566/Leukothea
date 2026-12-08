@@ -1,6 +1,5 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { act } from 'react-dom/test-utils';
+import React, { act } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { createObservableStore } from '../../../../lib/store/observableStore';
@@ -126,27 +125,30 @@ describe('QuickGrammarCheckManager hotkey handling', () => {
 
 describe('QuickGrammarCheckPopup cursor positioning', () => {
 	let container: HTMLDivElement;
+	let root: Root;
 
 	beforeEach(() => {
 		container = document.createElement('div');
 		document.body.appendChild(container);
+		root = createRoot(container);
 	});
 
 	afterEach(() => {
-		unmountComponentAtNode(container);
+		act(() => {
+			root.unmount();
+		});
 		container.remove();
 	});
 
 	it('places the cursor at the end of the initial text on mount', async () => {
 		const initialText = 'Hello world, this is a test.';
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(QuickGrammarCheckPopup, {
 					initialText,
 					themeMode: 'auto',
 					closeHandler: () => undefined,
 				}),
-				container,
 			);
 			await Promise.resolve();
 		});
@@ -163,13 +165,12 @@ describe('QuickGrammarCheckPopup cursor positioning', () => {
 	it('closes on overlay click only when mousedown also originated on the overlay', async () => {
 		const closeHandler = vi.fn();
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(QuickGrammarCheckPopup, {
 					initialText: 'some text',
 					themeMode: 'auto',
 					closeHandler,
 				}),
-				container,
 			);
 			await Promise.resolve();
 		});

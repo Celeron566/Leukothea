@@ -1,9 +1,6 @@
-import React, { FC, ReactNode, useMemo } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, ReactNode, useMemo } from 'react';
 
-import './LayoutFlow.css';
-
-export const cnLayoutFlow = cn('LayoutFlow');
+import { cn } from '../../../lib/cn';
 
 export interface ILayoutFlowProps {
 	direction?: 'horizontal' | 'vertical';
@@ -12,8 +9,16 @@ export interface ILayoutFlowProps {
 	children?: ReactNode | ReactNode[];
 }
 
+const GAP_BY_INDENT: Record<NonNullable<ILayoutFlowProps['indent']>, string> = {
+	s: 'gap-[4px]',
+	m: 'gap-[8px]',
+	l: 'gap-[16px]',
+	xl: 'gap-[20px]',
+	'2xl': 'gap-[24px]',
+};
+
 /**
- * Layout component to arrange children components by some direction with optional indentation
+ * Layout component to arrange children along an axis with consistent spacing
  */
 export const LayoutFlow: FC<ILayoutFlowProps> = ({
 	direction = 'vertical',
@@ -21,16 +26,27 @@ export const LayoutFlow: FC<ILayoutFlowProps> = ({
 	className,
 	children,
 }) => {
-	const content = useMemo(() => {
-		const childs = Array.isArray(children) ? children : [children];
-		return childs.filter(Boolean).map((content, idx) => (
-			<div className={cnLayoutFlow('Item')} key={idx}>
-				{content}
-			</div>
-		));
+	const items = useMemo(() => {
+		const list = Array.isArray(children) ? children : [children];
+		return list.filter(Boolean);
 	}, [children]);
 
 	return (
-		<div className={cnLayoutFlow({ direction, indent }, [className])}>{content}</div>
+		<div
+			className={cn(
+				'flex',
+				direction === 'horizontal'
+					? 'flex-row flex-wrap items-center'
+					: 'flex-col',
+				indent !== undefined && GAP_BY_INDENT[indent],
+				className,
+			)}
+		>
+			{items.map((item, idx) => (
+				<div key={idx} className="min-w-0">
+					{item}
+				</div>
+			))}
+		</div>
 	);
 };

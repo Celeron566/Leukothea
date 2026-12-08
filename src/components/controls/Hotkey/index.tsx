@@ -1,9 +1,9 @@
-import React, { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 
 import { getMessage } from '../../../lib/language';
 import { LayoutFlow } from '../../layouts/LayoutFlow/LayoutFlow';
-import { Button } from '../../primitives/Button/Button.bundle/universal';
-import { Textinput } from '../../primitives/Textinput/Textinput.bundle/desktop';
+import { Button } from '../../ui/Button';
+import { Input } from '../../ui/Input';
 
 import { getUnifiedKeyName } from './utils';
 
@@ -85,7 +85,8 @@ export const Hotkey: FC<HotkeyProps> = ({ value, onChange }) => {
 
 	return (
 		<LayoutFlow direction="horizontal" indent="m">
-			<Textinput
+			<Input
+				readOnly
 				onFocus={() => {
 					setIsFocus(true);
 				}}
@@ -100,7 +101,7 @@ export const Hotkey: FC<HotkeyProps> = ({ value, onChange }) => {
 				}
 			/>
 			<Button
-				onClick={() => {
+				onPress={() => {
 					onChange(null);
 				}}
 			>

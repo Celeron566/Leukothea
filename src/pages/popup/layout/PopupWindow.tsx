@@ -1,14 +1,10 @@
-import React, { FC, ReactNode, useEffect, useMemo, useRef } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, ReactNode, useEffect, useMemo, useRef } from 'react';
 
 import { isMobileBrowser } from '../../../lib/browser';
+import { cn } from '../../../lib/cn';
 import { getMessage } from '../../../lib/language';
 import { XResizeObserver } from '../../../lib/XResizeObserver';
 import LogoElement from '../../../res/logo-icon.svg';
-
-import './PopupWindow.css';
-
-export const cnPopupWindow = cn('PopupWindow');
 
 /** Shared by selection translator UI (not used by the static popup entrance). */
 export type TranslatorFeatures = {
@@ -17,24 +13,9 @@ export type TranslatorFeatures = {
 };
 
 export interface PopupWindowProps {
-	/**
-	 * Root element for detect decreasing size
-	 */
 	rootElement: HTMLElement;
-
-	/**
-	 * Error message which show instead of main content
-	 */
 	error?: ReactNode;
-
-	/**
-	 * Main popup body (static entrance, etc.)
-	 */
 	children?: ReactNode;
-
-	/**
-	 * Set min width of window
-	 */
 	minWidth?: number;
 }
 
@@ -47,10 +28,8 @@ export const PopupWindow: FC<PopupWindowProps> = ({
 	rootElement,
 	minWidth,
 }) => {
-	// Resize window
-	const resizeObserver = useRef<XResizeObserver>();
+	const resizeObserver = useRef<XResizeObserver | undefined>(undefined);
 	useEffect(() => {
-		// Disable on mobile browsers
 		if (isMobileBrowser()) return;
 
 		resizeObserver.current = new XResizeObserver({
@@ -63,7 +42,6 @@ export const PopupWindow: FC<PopupWindowProps> = ({
 		const doc = document.body;
 		const wrap = rootElement;
 
-		// Remember max width to prevent layout jump
 		let lastMaxWidth = 0;
 		resizeObserver.current.addHandler(wrap, () => {
 			const currentWidth = wrap.scrollWidth;
@@ -72,13 +50,11 @@ export const PopupWindow: FC<PopupWindowProps> = ({
 			const resetWidth = wrap.scrollWidth;
 
 			lastMaxWidth = Math.max(lastMaxWidth, currentWidth, resetWidth);
-			doc.style.width = lastMaxWidth + 'px';
+			doc.style.width = `${lastMaxWidth}px`;
 		});
 
 		return () => {
-			if (resizeObserver.current !== undefined) {
-				resizeObserver.current.purgeHandlers(rootElement);
-			}
+			resizeObserver.current?.purgeHandlers(rootElement);
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
@@ -87,25 +63,25 @@ export const PopupWindow: FC<PopupWindowProps> = ({
 
 	const content: ReactNode =
 		error !== undefined ? (
-			<div className={cnPopupWindow('ErrorMessage', { plainText: true })}>
+			<div className="whitespace-pre-wrap p-[16px] text-[13px] text-[var(--danger)]">
 				{error}
 			</div>
 		) : (
-			<div className={cnPopupWindow('Content')}>{children}</div>
+			<div className="p-[14px]">{children}</div>
 		);
 
 	const contentStyle = useMemo(
-		() => ({ minWidth: minWidth !== undefined ? minWidth + 'px' : undefined }),
+		() => ({ minWidth: minWidth !== undefined ? `${minWidth}px` : undefined }),
 		[minWidth],
 	);
 
 	return (
-		<div className={cnPopupWindow({ view: isMobile ? 'mobile' : undefined })}>
-			<div className={cnPopupWindow('Header')}>
-				<div className={cnPopupWindow('Logo')}>
+		<div className={cn('bg-[var(--bg)] text-[var(--fg)]', isMobile && 'w-full')}>
+			<div className="flex items-center gap-[10px] border-b border-[var(--border)] bg-[var(--surface)] px-[14px] py-[10px]">
+				<div className="h-[22px] w-[22px] shrink-0 [&>svg]:h-full [&>svg]:w-full">
 					<LogoElement />
 				</div>
-				<h1 className={cnPopupWindow('Title')}>
+				<h1 className="m-0 text-[15px] leading-[20px] font-semibold text-[var(--fg)]">
 					{getMessage('popup_hub_title')}
 				</h1>
 			</div>

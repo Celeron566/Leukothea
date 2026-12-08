@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
-import { useDebounce } from 'use-debounce';
 
-export const useDebouncedInput = (initValue = '') => {
+export const useDebouncedInput = (initValue = '', delay = 500) => {
 	const [value, setValue] = useState(initValue);
-	const [debouncedValue, debounceController] = useDebounce(value, 500);
+	const [debouncedValue, setDebouncedValue] = useState(initValue);
 
-	// Immediately flush for empty input
 	useEffect(() => {
+		// Immediately flush for empty input
 		if (value === '') {
-			debounceController.flush();
+			setDebouncedValue('');
+			return;
 		}
-	}, [value, debounceController]);
+
+		const timer = window.setTimeout(() => {
+			setDebouncedValue(value);
+		}, delay);
+
+		return () => {
+			window.clearTimeout(timer);
+		};
+	}, [delay, value]);
 
 	return {
 		value,

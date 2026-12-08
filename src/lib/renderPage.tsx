@@ -1,9 +1,10 @@
-import React, { ComponentType } from 'react';
-import ReactDOM from 'react-dom';
-import { configureRootTheme, ThemeWhitepaper } from 'react-elegant-ui/esm/theme';
+import { ComponentType } from 'react';
+import { createRoot } from 'react-dom/client';
 
 import { ThemedPage } from './theme/ThemedPage';
 import { applyRootTheme, ThemeMode } from './theme/themeMode';
+
+import '../styles/theme.css';
 
 type Options = {
 	title?: string;
@@ -11,9 +12,8 @@ type Options = {
 	scripts?: string[];
 	/**
 	 * Static fallback theme applied before config loads.
-	 * Prefer omitting this and letting ThemedPage resolve light/dark/auto.
 	 */
-	theme?: ThemeWhitepaper;
+	theme?: ThemeMode;
 	/**
 	 * When true (default), wrap the page so themeMode from config is applied
 	 * and updates live when settings change.
@@ -24,7 +24,7 @@ type Options = {
 };
 
 /**
- * Helper for render page
+ * Helper for rendering standalone extension pages with React 19 createRoot.
  */
 export const renderPage = ({
 	title,
@@ -37,11 +37,10 @@ export const renderPage = ({
 		document.title = title;
 	}
 
-	// Immediate paint: static theme if provided, otherwise auto (system).
 	if (theme !== undefined) {
-		configureRootTheme({ theme, root: document.documentElement });
+		applyRootTheme(theme);
 	} else if (followConfigTheme) {
-		applyRootTheme('auto' satisfies ThemeMode);
+		applyRootTheme('auto');
 	}
 
 	const Root = followConfigTheme
@@ -50,12 +49,11 @@ export const renderPage = ({
 
 	function render() {
 		if (rootNode !== null && rootNode instanceof HTMLElement) {
-			ReactDOM.render(<Root />, rootNode);
+			createRoot(rootNode).render(<Root />);
 		}
 	}
 
-	// Render as fast as possible
-	if (document.readyState == 'loading') {
+	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', render);
 	} else {
 		render();

@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { isMobileBrowser } from '../../../lib/browser';
 import { detectLanguage } from '../../../lib/language';
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
@@ -448,8 +446,7 @@ export class SelectTranslator {
 		if (typeof evt.composedPath === 'function') {
 			const path = evt.composedPath();
 			if (path.includes(root)) return true;
-			// react-shadow host is a child of root; path often ends at host for
-			// retargeted events depending on browser / listener attachment.
+			// Retargeted events from the closed ShadowRoot often end at the shadow host.
 			for (const node of path) {
 				if (node instanceof Node && root.contains(node)) return true;
 			}

@@ -1,15 +1,10 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { act } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot, Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { ITranslation } from '../../../types/translation/Translation';
 
 import { TranslationCard } from './TranslationCard';
-
-vi.mock('../../primitives/Icon/Icon.bundle/desktop', () => ({
-	Icon: () => <span data-icon="" />,
-}));
 
 const translationWithMarkdown: ITranslation = {
 	from: 'en',
@@ -20,25 +15,28 @@ const translationWithMarkdown: ITranslation = {
 
 describe('TranslationCard translated-text markdown', () => {
 	let container: HTMLDivElement;
+	let root: Root;
 
 	beforeEach(() => {
 		container = document.createElement('div');
 		document.body.appendChild(container);
+		root = createRoot(container);
 	});
 
 	afterEach(() => {
-		unmountComponentAtNode(container);
+		act(() => {
+			root.unmount();
+		});
 		container.remove();
 	});
 
 	test('renders simple markdown on translated text and leaves original plain', () => {
 		act(() => {
-			render(
+			root.render(
 				<TranslationCard
 					translation={translationWithMarkdown}
 					onPressTTS={() => undefined}
 				/>,
-				container,
 			);
 		});
 

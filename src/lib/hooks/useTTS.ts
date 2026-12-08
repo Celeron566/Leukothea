@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
 
 import { getTTS } from '../../messaging/client';
+
+import { useLatestCallback } from './useLatestCallback';
 
 type PlayerSignal = {
 	active: symbol | null;
@@ -22,11 +23,11 @@ export const useTTS = (
 
 	// Send signal to other players will stop
 	const setActiveInstance = signal !== undefined ? signal.setActive : null;
-	const stopOtherPlayers = useImmutableCallback(() => {
+	const stopOtherPlayers = useLatestCallback(() => {
 		if (!setActiveInstance) return;
 
 		setActiveInstance(id.current);
-	}, [setActiveInstance]);
+	});
 
 	const player = useRef<HTMLAudioElement>(null as any);
 	if (player.current === null) {
@@ -92,7 +93,7 @@ export const useTTS = (
 
 	const contextSymbol = useRef({});
 	const ttsPlaylist = useRef<string[] | null>(null);
-	const play = useImmutableCallback(() => {
+	const play = useLatestCallback(() => {
 		stopOtherPlayers();
 
 		if (lang === null || text === null) return;
@@ -115,9 +116,9 @@ export const useTTS = (
 			player.current.src = urls[0];
 			player.current.play();
 		})();
-	}, [lang, stopOtherPlayers, text]);
+	});
 
-	const stop = useImmutableCallback(() => {
+	const stop = useLatestCallback(() => {
 		contextSymbol.current = {};
 
 		player.current.pause();
@@ -130,15 +131,15 @@ export const useTTS = (
 		}
 
 		setIsPlayed(false);
-	}, []);
+	});
 
-	const toggle = useImmutableCallback(() => {
+	const toggle = useLatestCallback(() => {
 		if (isPlayed) {
 			stop();
 		} else {
 			play();
 		}
-	}, [isPlayed, play, stop]);
+	});
 
 	const simplePlayer = useRef({ play, stop, toggle, isPlayed, isLoading });
 	simplePlayer.current.isLoading = isLoading;

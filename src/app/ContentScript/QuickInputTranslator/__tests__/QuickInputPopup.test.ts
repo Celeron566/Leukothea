@@ -1,6 +1,5 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { act } from 'react-dom/test-utils';
+import React, { act } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { QuickInputPopup } from '../QuickInputPopup';
@@ -17,28 +16,31 @@ vi.mock('../../../../messaging/client', async (importOriginal) => {
 
 describe('QuickInputPopup outside click handling', () => {
 	let container: HTMLDivElement;
+	let root: Root;
 
 	beforeEach(() => {
 		container = document.createElement('div');
 		document.body.appendChild(container);
+		root = createRoot(container);
 	});
 
 	afterEach(() => {
-		unmountComponentAtNode(container);
+		act(() => {
+			root.unmount();
+		});
 		container.remove();
 	});
 
 	it('closes on overlay click only when mousedown also originated on the overlay', async () => {
 		const closeHandler = vi.fn();
 		await act(async () => {
-			render(
+			root.render(
 				React.createElement(QuickInputPopup, {
 					from: 'en',
 					to: 'de',
 					themeMode: 'auto',
 					closeHandler,
 				}),
-				container,
 			);
 			await Promise.resolve();
 		});

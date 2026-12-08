@@ -1,5 +1,4 @@
-import React, { FC, useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { cn } from '@bem-react/classname';
+import { FC, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 import { ITranslationHistoryEntryWithKey } from '../../../app/Background/History/data';
 import { Page } from '../../../components/layouts/Page/Page';
@@ -10,10 +9,6 @@ import {
 	TranslationsHistory,
 	TranslationsHistoryFetcher,
 } from './TranslationsHistory/TranslationsHistory';
-
-import './HistoryPage.css';
-
-export const cnHistoryPage = cn('HistoryPage');
 
 export const HistoryPage: FC = () => {
 	const [translations, setTranslations] = useState<
@@ -54,7 +49,7 @@ export const HistoryPage: FC = () => {
 
 	return (
 		<Page loading={!isLoaded} renderWhileLoading>
-			<div className={cnHistoryPage()}>
+			<div className="mx-auto max-w-[900px] px-[20px] py-[28px]">
 				<TranslationsHistory
 					{...{
 						translations: translations || [],
