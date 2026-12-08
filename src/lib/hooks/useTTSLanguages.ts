@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isEqual } from 'lodash';
 
 import { getTTSLanguages } from '../../messaging/client';
 import { onAppConfigUpdated } from '../../messaging/events';
 
+import { deepEqual } from '../utils/object';
 import { useIsMounted } from './useIsMounted';
 
 export const useTTSLanguages = () => {
@@ -22,7 +22,7 @@ export const useTTSLanguages = () => {
 				if (!isMounted()) return;
 
 				setSupportedLanguages((value) => {
-					return isEqual(value, langs) ? value : langs;
+					return deepEqual(value, langs) ? value : langs;
 				});
 			});
 		});

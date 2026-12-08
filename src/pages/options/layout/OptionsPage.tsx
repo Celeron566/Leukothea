@@ -7,7 +7,6 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { get, isEqual } from 'lodash';
 import { cn } from '@bem-react/classname';
 
 import { LayoutFlow } from '../../../components/layouts/LayoutFlow/LayoutFlow';
@@ -20,6 +19,7 @@ import { useToastMessages } from '../../../components/primitives/ToastMessages/u
 import { isMobileBrowser } from '../../../lib/browser';
 import { openFileDialog, readAsText, saveFile } from '../../../lib/files';
 import { getMessage } from '../../../lib/language';
+import { deepEqual, getByPath } from '../../../lib/utils/object';
 import {
 	clearCache as clearCacheReq,
 	forcePushWebDAVRemote,
@@ -478,19 +478,19 @@ export const OptionsPage: FC<OptionsPageProps> = ({ messageHideDelay }) => {
 			// Copy current object
 			let modifiedConfigLocal: Record<string, any> | null = {};
 			for (const path in modifiedConfig) {
-				const configItem = get(config, path);
+				const configItem = getByPath(config, path);
 
 				// Copy only if it different from config value
-				if (!isEqual(configItem, modifiedConfig[path])) {
+				if (!deepEqual(configItem, modifiedConfig[path])) {
 					modifiedConfigLocal[path] = modifiedConfig[path];
 				}
 			}
 
 			// Set value if not exist equal
-			const modConfigItem = get(modifiedConfig, inputPath);
-			if (!isEqual(modConfigItem, value)) {
-				const configItem = get(config, inputPath);
-				if (isEqual(configItem, value)) {
+			const modConfigItem = getByPath(modifiedConfig, inputPath);
+			if (!deepEqual(modConfigItem, value)) {
+				const configItem = getByPath(config, inputPath);
+				if (deepEqual(configItem, value)) {
 					delete modifiedConfigLocal[inputPath];
 				} else {
 					modifiedConfigLocal[inputPath] = value;

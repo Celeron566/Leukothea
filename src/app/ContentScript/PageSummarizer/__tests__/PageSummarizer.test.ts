@@ -2,7 +2,8 @@ import React from 'react';
 import { render, unmountComponentAtNode } from 'react-dom';
 import { act } from 'react-dom/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createStore } from 'effector';
+
+import { createObservableStore } from '../../../../lib/store/observableStore';
 
 import { extractPageContent } from '../extractPageContent';
 import { PageSummarizerManager } from '../PageSummarizerManager';
@@ -265,10 +266,10 @@ describe('PageSummarizerManager', () => {
 	});
 
 	it('extracts page content and opens popup when summarizeCurrentPage is called', async () => {
-		const $state = createStore<{ themeMode: 'auto' | 'light' | 'dark' }>({
+		const $state = createObservableStore<{ themeMode: 'auto' | 'light' | 'dark' }>({
 			themeMode: 'auto',
 		});
-		const manager = new PageSummarizerManager($state as any);
+		const manager = new PageSummarizerManager($state);
 		manager.start();
 
 		document.title = 'Manager Test';

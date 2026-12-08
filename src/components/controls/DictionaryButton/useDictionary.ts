@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useImmutableCallback } from 'react-elegant-ui/esm/hooks/useImmutableCallback';
-import { isEqual } from 'lodash';
 
 import { isExtensionContext } from '../../../lib/browser';
+import { deepEqual } from '../../../lib/utils/object';
 import {
 	addTranslation,
 	deleteTranslation,
@@ -111,7 +111,7 @@ export const useDictionary = (translation: ITranslation | null) => {
 			const cleanup = onDictionaryEntryAdd((newTranslation) => {
 				if (translation === null) return;
 
-				const isEqualData = isEqual(newTranslation, translation);
+				const isEqualData = deepEqual(newTranslation, translation);
 				if (isEqualData) {
 					update();
 				}

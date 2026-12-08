@@ -1,9 +1,9 @@
 import React, { FC, useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { isEqual } from 'lodash';
 import { cn } from '@bem-react/classname';
 
 import { ITranslationHistoryEntryWithKey } from '../../../app/Background/History/data';
 import { Page } from '../../../components/layouts/Page/Page';
+import { deepEqual } from '../../../lib/utils/object';
 import { getConfig, getTranslationHistoryEntries } from '../../../messaging/client';
 
 import {
@@ -28,7 +28,7 @@ export const HistoryPage: FC = () => {
 				const hasChanges =
 					currentEntries === null ||
 					currentEntries.length !== entries.length ||
-					!isEqual(currentEntries, entries);
+					!deepEqual(currentEntries, entries);
 				setIsHasMoreTranslations(hasChanges);
 
 				return entries;

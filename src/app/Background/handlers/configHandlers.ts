@@ -1,8 +1,7 @@
-import { cloneDeep, set } from 'lodash';
-
 import { getDefaultConfig } from '../../../config';
 import { getMessage } from '../../../lib/language';
 import { checkTypeByPath } from '../../../lib/types';
+import { setByPath } from '../../../lib/utils/object';
 import { BackgroundProtocol } from '../../../messaging/protocol';
 import { RpcHandlers } from '../../../messaging/rpc';
 import { AppConfig } from '../../../types/runtime';
@@ -37,7 +36,7 @@ export const configHandlers: ConfigHandlers = {
 
 	updateConfig: async (configMap, { config, backgroundContext }) => {
 		const actualConfig = await config.get();
-		const newConfigSegments = cloneDeep(actualConfig);
+		const newConfigSegments = structuredClone(actualConfig);
 
 		const errors: Record<string, string> = {};
 		for (const path in configMap) {
@@ -48,7 +47,7 @@ export const configHandlers: ConfigHandlers = {
 
 			const value = configMap[path];
 			if (checkTypeByPath(AppConfig, pathArray, value)) {
-				set(newConfigSegments, path, value);
+				setByPath(newConfigSegments as Record<string, unknown>, path, value);
 			} else {
 				errors[path] = getMessage('settings_message_common_invalidValueType');
 			}

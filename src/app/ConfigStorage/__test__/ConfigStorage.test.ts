@@ -104,20 +104,24 @@ describe('use config', () => {
 		expect(config2).toEqual(newData);
 	});
 
-	test.skip('observable storage', async () => {
+	test('observable storage', async () => {
 		const configStorage = new ConfigStorage(defaultConfig);
 		const observableConfigStorage = new ObservableAsyncStorage(configStorage);
 
 		// Listen config update
 		const $config = await observableConfigStorage.getObservableStore();
+		let unsubscribe: (() => void) | undefined;
 		const updateConfigPromise = new Promise<AppConfigType>((res) => {
-			$config.updates.watch(res);
+			unsubscribe = $config.subscribe((next) => {
+				res(next);
+			});
 		});
 
 		const latestConfig = await configStorage.get();
 		await observableConfigStorage.set({ ...latestConfig, language: 'ja' });
 
 		const updatedConfig = await updateConfigPromise;
+		unsubscribe?.();
 		expect(updatedConfig.language).toBe('ja');
 	});
 });

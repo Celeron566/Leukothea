@@ -1,27 +1,31 @@
-import { createEvent, createStore, Store } from 'effector';
-
-import { updateNotEqualProps } from '../../lib/effector/reducers';
+import {
+	createObservableStore,
+	ObservableStore,
+	ReadonlyObservableStore,
+	updateNotEqualProps,
+} from '../../lib/store/observableStore';
 import { getConfig, pingBackend } from '../../messaging/client';
 import { onAppConfigUpdated } from '../../messaging/events';
 import { AppConfigType } from '../../types/runtime';
 
 export class ClientConfig {
-	private store: Store<AppConfigType> | null = null;
-	private readonly updateData = createEvent<AppConfigType>();
+	private store: ObservableStore<AppConfigType> | null = null;
 
 	private readonly cleanupCallbacks: (() => void)[] = [];
-	public async getStore() {
+	public async getStore(): Promise<ReadonlyObservableStore<AppConfigType>> {
 		if (this.store === null) {
 			// TODO: add deadline
 			// Wait load background script
 			await pingBackend({ delay: 100 });
 
 			const state = await getConfig();
-			this.store = createStore(state);
-			this.store.on(this.updateData, updateNotEqualProps);
+			const store = createObservableStore(state, {
+				reducer: updateNotEqualProps,
+			});
+			this.store = store;
 
 			const unsubscribeRequestHandler = onAppConfigUpdated((config) => {
-				this.updateData(config);
+				store.setState(config);
 			});
 
 			this.cleanupCallbacks.push(unsubscribeRequestHandler);
@@ -36,6 +40,7 @@ export class ClientConfig {
 		this.cleanupCallbacks.forEach((cleanup) => {
 			cleanup();
 		});
+		this.cleanupCallbacks.length = 0;
 		this.store = null;
 	}
 }

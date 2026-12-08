@@ -2,7 +2,8 @@ import React from 'react';
 import { render, unmountComponentAtNode } from 'react-dom';
 import { act } from 'react-dom/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createStore } from 'effector';
+
+import { createObservableStore } from '../../../../lib/store/observableStore';
 
 import { extractCorrectedText, QuickGrammarCheckPopup } from '../QuickGrammarCheckPopup';
 import { QuickGrammarCheckManager } from '../QuickGrammarCheckManager';
@@ -62,12 +63,12 @@ Change this $\\rightarrow$ that.
 
 describe('QuickGrammarCheckManager hotkey handling', () => {
 	let manager: QuickGrammarCheckManager;
-	const $state = createStore<{ themeMode: 'auto' | 'light' | 'dark' }>({
+	const $state = createObservableStore<{ themeMode: 'auto' | 'light' | 'dark' }>({
 		themeMode: 'auto',
 	});
 
 	beforeEach(() => {
-		manager = new QuickGrammarCheckManager($state as any);
+		manager = new QuickGrammarCheckManager($state);
 		manager.start();
 	});
 

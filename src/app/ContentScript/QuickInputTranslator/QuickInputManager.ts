@@ -1,13 +1,13 @@
 import React from 'react';
-import { Store } from 'effector';
 
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
+import { ReadonlyObservableStore } from '../../../lib/store/observableStore';
 import { AppConfigType } from '../../../types/runtime';
 
 import { QuickInputPopup } from './QuickInputPopup';
 
 export class QuickInputManager {
-	private readonly $state: Store<{
+	private readonly $state: ReadonlyObservableStore<{
 		language: string;
 		fixedSourceLanguage: string | null;
 		themeMode: AppConfigType['themeMode'];
@@ -24,7 +24,7 @@ export class QuickInputManager {
 	private swapped = false;
 
 	constructor(
-		$state: Store<{
+		$state: ReadonlyObservableStore<{
 			language: string;
 			fixedSourceLanguage: string | null;
 			themeMode: AppConfigType['themeMode'];

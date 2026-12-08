@@ -1,5 +1,4 @@
-import { Store } from 'effector';
-
+import { ReadonlyObservableStore, selectStore } from '../../../lib/store/observableStore';
 import { AppConfigType } from '../../../types/runtime';
 
 import { PageData } from '../PageTranslationContext';
@@ -8,7 +7,7 @@ import { SelectTranslator } from './SelectTranslator';
 export class SelectTranslatorManager {
 	private readonly $state;
 	constructor(
-		$state: Store<{
+		$state: ReadonlyObservableStore<{
 			enabled: boolean;
 			config: AppConfigType['selectTranslator'];
 			themeMode: AppConfigType['themeMode'];
@@ -58,7 +57,10 @@ export class SelectTranslatorManager {
 		});
 
 		// Manage text translation state
-		const $isTextTranslationStarted = this.$state.map(({ enabled }) => enabled);
+		const $isTextTranslationStarted = selectStore(
+			this.$state,
+			({ enabled }) => enabled,
+		);
 		$isTextTranslationStarted.watch((isTranslating) => {
 			if (this.selectTranslator === null) return;
 			if (isTranslating === this.selectTranslator.isRun()) return;

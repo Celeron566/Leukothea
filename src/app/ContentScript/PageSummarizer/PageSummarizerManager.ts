@@ -1,14 +1,14 @@
 import React from 'react';
-import { Store } from 'effector';
 
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
+import { ReadonlyObservableStore } from '../../../lib/store/observableStore';
 import { AppConfigType } from '../../../types/runtime';
 
 import { ExtractedPageContent, extractPageContent } from './extractPageContent';
 import { PageSummarizerPopup } from './PageSummarizerPopup';
 
 export class PageSummarizerManager {
-	private readonly $state: Store<{
+	private readonly $state: ReadonlyObservableStore<{
 		themeMode: AppConfigType['themeMode'];
 	}>;
 
@@ -21,7 +21,7 @@ export class PageSummarizerManager {
 	private pageContent: ExtractedPageContent | null = null;
 
 	constructor(
-		$state: Store<{
+		$state: ReadonlyObservableStore<{
 			themeMode: AppConfigType['themeMode'];
 		}>,
 	) {

@@ -1,7 +1,11 @@
-import { createEvent, createStore, Store } from 'effector';
 import { browser } from 'wxt/browser';
 
-import { updateNotEqualProps } from '../../lib/effector/reducers';
+import {
+	createObservableStore,
+	ObservableStore,
+	ReadonlyObservableStore,
+	updateNotEqualProps,
+} from '../../lib/store/observableStore';
 import { decodeStruct, formatDecodeErrors } from '../../lib/types';
 import { AppConfig, AppConfigType } from '../../types/runtime';
 
@@ -53,14 +57,14 @@ export class ObservableAsyncStorage<T extends Record<any, any>>
 		this.config = config;
 	}
 
-	private store: Store<T> | null = null;
-	private readonly updateData = createEvent<T>();
+	private store: ObservableStore<T> | null = null;
 
-	public async getObservableStore() {
+	public async getObservableStore(): Promise<ReadonlyObservableStore<T>> {
 		if (this.store === null) {
 			const state = await this.config.get();
-			this.store = createStore<T>(state);
-			this.store.on(this.updateData, updateNotEqualProps);
+			this.store = createObservableStore<T>(state, {
+				reducer: updateNotEqualProps,
+			});
 		}
 
 		return this.store;
@@ -74,6 +78,6 @@ export class ObservableAsyncStorage<T extends Record<any, any>>
 		const newObject = { ...data };
 
 		await this.config.set(newObject);
-		this.updateData(newObject);
+		this.store?.setState(newObject);
 	}
 }

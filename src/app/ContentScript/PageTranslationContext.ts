@@ -1,6 +1,11 @@
-import { combine, createEffect, createEvent, createStore, sample, Store } from 'effector';
-
 import { getPageLanguage } from '../../lib/browser';
+import {
+	combineStores,
+	createObservableStore,
+	ObservableStore,
+	ReadonlyObservableStore,
+	selectStore,
+} from '../../lib/store/observableStore';
 import { AppConfigType } from '../../types/runtime';
 
 import { PageSummarizerManager } from './PageSummarizer/PageSummarizerManager';
@@ -23,30 +28,29 @@ type TranslatorsState = {
  * and still detects the page language for selection direction fallbacks.
  */
 export class PageTranslationContext {
-	private readonly $config: Store<AppConfigType>;
-	private readonly $pageData: Store<PageData>;
-	private readonly $translatorsState: Store<TranslatorsState>;
+	private readonly $config: ReadonlyObservableStore<AppConfigType>;
+	private readonly $pageData: ObservableStore<PageData>;
+	private readonly $translatorsState: ObservableStore<TranslatorsState>;
 
-	constructor($config: Store<AppConfigType>) {
+	constructor($config: ReadonlyObservableStore<AppConfigType>) {
 		this.$config = $config;
 
-		this.$pageData = createStore<PageData>({
+		this.$pageData = createObservableStore<PageData>({
 			language: null,
 		});
 
-		this.$translatorsState = createStore<TranslatorsState>({
+		this.$translatorsState = createObservableStore<TranslatorsState>({
 			textTranslation: false,
 		});
 
-		const textTranslatorStateChanged = createEvent<boolean>();
-		this.$translatorsState.on(
-			textTranslatorStateChanged,
-			(state, textTranslation) => ({ ...state, textTranslation }),
+		selectStore(this.$config, (config) => config.selectTranslator.enabled).watch(
+			(textTranslation) => {
+				this.$translatorsState.setState((state) => ({
+					...state,
+					textTranslation,
+				}));
+			},
 		);
-
-		this.$config
-			.map((config) => config.selectTranslator.enabled)
-			.watch(textTranslatorStateChanged);
 	}
 
 	private readonly controllers: {
@@ -68,13 +72,14 @@ export class PageTranslationContext {
 	}
 
 	public async start() {
-		const $masterStore = combine({
+		const $masterStore = combineStores({
 			config: this.$config,
 			translatorsState: this.$translatorsState,
 			pageData: this.$pageData,
 		});
 
-		const $selectTranslatorState = $masterStore.map(
+		const $selectTranslatorState = selectStore(
+			$masterStore,
 			({ config, translatorsState, pageData }) => ({
 				enabled: translatorsState.textTranslation,
 				config: config.selectTranslator,
@@ -94,7 +99,7 @@ export class PageTranslationContext {
 
 		// Quick input popup (Alt+Q): Your language → fixed source language.
 		// Second Alt+Q while open swaps direction for that session only.
-		const $quickInputState = this.$config.map((config) => ({
+		const $quickInputState = selectStore(this.$config, (config) => ({
 			language: config.language,
 			fixedSourceLanguage: config.fixedSourceLanguage,
 			themeMode: config.themeMode,
@@ -103,7 +108,7 @@ export class PageTranslationContext {
 		this.quickInputManager.start();
 
 		// Quick grammar check dialog (Alt+C)
-		const $quickGrammarCheckState = this.$config.map((config) => ({
+		const $quickGrammarCheckState = selectStore(this.$config, (config) => ({
 			themeMode: config.themeMode,
 		}));
 		this.quickGrammarCheckManager = new QuickGrammarCheckManager(
@@ -112,45 +117,41 @@ export class PageTranslationContext {
 		this.quickGrammarCheckManager.start();
 
 		// Page summarizer modal (triggered via context menu)
-		const $pageSummarizerState = this.$config.map((config) => ({
+		const $pageSummarizerState = selectStore(this.$config, (config) => ({
 			themeMode: config.themeMode,
 		}));
 		this.pageSummarizerManager = new PageSummarizerManager($pageSummarizerState);
 		this.pageSummarizerManager.start();
 
 		// Detect page language for selection translator fallbacks
-		const $docReadyState = createStore(document.readyState);
-		const updatedDocReadyState = createEvent<DocumentReadyState>();
-		$docReadyState.on(updatedDocReadyState, (_, state) => state);
+		const $docReadyState = createObservableStore<DocumentReadyState>(
+			document.readyState,
+		);
 
 		document.addEventListener('readystatechange', () => {
-			updatedDocReadyState(document.readyState);
+			$docReadyState.setState(document.readyState);
 		});
 
-		const $isPageLoaded = $docReadyState.map((readyState) => {
+		const $isPageLoaded = selectStore($docReadyState, (readyState) => {
 			const getReadyStateIndex = (state: DocumentReadyState) =>
 				['loading', 'interactive', 'complete'].indexOf(state);
 
 			return getReadyStateIndex(readyState) >= getReadyStateIndex('interactive');
 		});
 
-		const scanPageFx = createEffect(async (config: AppConfigType) => {
-			if (config.fixedSourceLanguage !== null) {
-				return { pageLanguage: config.fixedSourceLanguage };
-			}
+		const scanPage = async (config: AppConfigType) => {
+			const pageLanguage =
+				config.fixedSourceLanguage !== null
+					? config.fixedSourceLanguage
+					: await getPageLanguage(false);
+			this.$pageData.setState((state) => ({
+				...state,
+				language: pageLanguage,
+			}));
+		};
 
-			const pageLanguage = await getPageLanguage(false);
-			return { pageLanguage };
+		$isPageLoaded.watch(() => {
+			void scanPage(this.$config.getState());
 		});
-
-		this.$pageData.on(scanPageFx.doneData, (state, payload) => ({
-			...state,
-			language: payload.pageLanguage,
-		}));
-
-		sample({
-			clock: $isPageLoaded,
-			source: this.$config,
-		}).watch(scanPageFx);
 	}
 }

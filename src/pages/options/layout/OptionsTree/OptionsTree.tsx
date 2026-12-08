@@ -1,12 +1,12 @@
 import React, { FC, ReactNode, useCallback } from 'react';
 import { Checkbox } from 'react-elegant-ui/esm/components/Checkbox/Checkbox.bundle/desktop';
-import { get, isEqual } from 'lodash';
 
 import { Hotkey } from '../../../../components/controls/Hotkey';
 import { Button } from '../../../../components/primitives/Button/Button.bundle/desktop';
 import { Select } from '../../../../components/primitives/Select/Select.bundle/desktop';
 import { Textarea } from '../../../../components/primitives/Textarea/Textarea.bundle/desktop';
 import { Textinput } from '../../../../components/primitives/Textinput/Textinput.bundle/desktop';
+import { deepEqual, getByPath } from '../../../../lib/utils/object';
 import { AppConfigType } from '../../../../types/runtime';
 
 import { OptionSection } from '../OptionSection/OptionSection';
@@ -412,11 +412,11 @@ export const OptionsTree: FC<OptionsTreeProps> = ({
 					if (path !== undefined) {
 						if (path in modifiedConfigStorage) {
 							configValue = modifiedConfigStorage[path];
-							if (!isEqual(configValue, get(config, path))) {
+							if (!deepEqual(configValue, getByPath(config, path))) {
 								changed = true;
 							}
 						} else {
-							configValue = get(config, path);
+							configValue = getByPath(config, path);
 						}
 					}
 

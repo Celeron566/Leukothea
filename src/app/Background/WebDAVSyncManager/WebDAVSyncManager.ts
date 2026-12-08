@@ -1,8 +1,7 @@
-import { isEqual } from 'lodash';
 import { Browser, browser } from 'wxt/browser';
 
-import { createSelector } from '../../../lib/effector/createSelector';
 import { compareSemver } from '../../../lib/semver';
+import { selectStore } from '../../../lib/store/observableStore';
 import {
 	decideSyncAction,
 	parseEnvelope,
@@ -155,29 +154,15 @@ export class WebDAVSyncManager {
 
 		const $config = await this.config.getObservableStore();
 
-		const $webdav = createSelector($config, (cfg) => cfg.sync.webdav, {
-			updateFilter: (update, state) => !isEqual(update, state),
-		});
+		const $webdav = selectStore($config, (cfg) => cfg.sync.webdav);
 
-		// Watch settings: enable / credentials.
-		// Skip the synchronous initial emission; we apply once below so start() can await it.
-		let seenInitialWebdav = false;
-		$webdav.watch((settings) => {
-			if (!seenInitialWebdav) {
-				seenInitialWebdav = true;
-				return;
-			}
+		// Watch settings: enable / credentials (subscribe skips initial emission; start() awaits it below).
+		$webdav.subscribe((settings) => {
 			void this.onSettingsChange(settings);
 		});
 
 		// Any config write that is not applyRemote → local write + push schedule.
-		// Skip the initial store.watch emission (current state is not a local write).
-		let seenInitialConfig = false;
-		$config.watch(() => {
-			if (!seenInitialConfig) {
-				seenInitialConfig = true;
-				return;
-			}
+		$config.subscribe(() => {
 			if (this.applyingRemote) return;
 			void this.onLocalConfigWrite();
 		});
@@ -888,7 +873,7 @@ export class WebDAVSyncManager {
 			// Clocks updated by caller; keep applyingRemote until set settles watches
 			void remoteUpdatedAt;
 		} finally {
-			// Allow microtask queue for effector watchers that run sync
+			// Allow microtask queue for store subscribers that run sync
 			await Promise.resolve();
 			this.applyingRemote = false;
 		}

@@ -3,6 +3,7 @@ import { Browser, browser } from 'wxt/browser';
 import { getDefaultConfig } from '../config';
 import { isChromium } from '../lib/browser';
 import { getAllTabs } from '../lib/browser/tabs';
+import { selectStore } from '../lib/store/observableStore';
 import { sendAppConfigUpdateEvent } from '../messaging/events';
 import { BackgroundProtocol } from '../messaging/protocol';
 import { createBackgroundRpcRouter } from '../messaging/rpc';
@@ -175,9 +176,8 @@ export class App {
 		});
 
 		// Clear cache while disable
-		$appConfig
-			.map((config) => config.scheduler.useCache)
-			.watch((useCache) => {
+		selectStore($appConfig, (config) => config.scheduler.useCache).watch(
+			(useCache) => {
 				if (!useCache) {
 					void Promise.resolve(
 						configHandlers.clearCache(
@@ -189,38 +189,39 @@ export class App {
 						console.error('[App] failed to clear cache', error);
 					});
 				}
-			});
+			},
+		);
 
 		// Clear TextTranslator state
 		const textTranslatorStorage = new TextTranslatorStorage();
-		$appConfig
-			.map((config) => config.textTranslator.rememberText)
-			.watch((rememberText) => {
+		selectStore($appConfig, (config) => config.textTranslator.rememberText).watch(
+			(rememberText) => {
 				if (!rememberText) {
 					void textTranslatorStorage.forgetText();
 				}
-			});
+			},
+		);
 
 		// Configure context menus
-		$appConfig
-			.map((config) => config.selectTranslator.enabled)
-			.watch((isEnabled) => {
+		selectStore($appConfig, (config) => config.selectTranslator.enabled).watch(
+			(isEnabled) => {
 				if (isEnabled) {
 					this.translateSelectionContextMenu.enable();
 				} else {
 					this.translateSelectionContextMenu.disable();
 				}
-			});
+			},
+		);
 
-		$appConfig
-			.map((config) => config.summarizePage.enabled)
-			.watch((isEnabled) => {
+		selectStore($appConfig, (config) => config.summarizePage.enabled).watch(
+			(isEnabled) => {
 				if (isEnabled) {
 					this.summarizePageContextMenu.enable();
 				} else {
 					this.summarizePageContextMenu.disable();
 				}
-			});
+			},
+		);
 	}
 
 	public readonly handleInstalled = async (

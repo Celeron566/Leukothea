@@ -1,13 +1,13 @@
 import React from 'react';
-import { Store } from 'effector';
 
 import { ShadowDOMContainerManager } from '../../../lib/ShadowDOMContainerManager';
+import { ReadonlyObservableStore } from '../../../lib/store/observableStore';
 import { AppConfigType } from '../../../types/runtime';
 
 import { QuickGrammarCheckPopup } from './QuickGrammarCheckPopup';
 
 export class QuickGrammarCheckManager {
-	private readonly $state: Store<{
+	private readonly $state: ReadonlyObservableStore<{
 		themeMode: AppConfigType['themeMode'];
 	}>;
 
@@ -19,7 +19,7 @@ export class QuickGrammarCheckManager {
 	private initialText = '';
 
 	constructor(
-		$state: Store<{
+		$state: ReadonlyObservableStore<{
 			themeMode: AppConfigType['themeMode'];
 		}>,
 	) {

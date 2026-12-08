@@ -1,8 +1,7 @@
 // Translators
 import { TranslatorConstructor } from 'anylang/translators';
-import { isEqual } from 'lodash';
 
-import { createSelector } from '../../lib/effector/createSelector';
+import { selectStore } from '../../lib/store/observableStore';
 import { LLMTranslator } from '../../lib/translators/llm/LLMTranslator';
 import {
 	createPromiseWithControls,
@@ -98,7 +97,7 @@ export class Background {
 
 	public async start() {
 		const $config = await this.config.getObservableStore();
-		const $translateManagerConfig = createSelector(
+		const $translateManagerConfig = selectStore(
 			$config,
 			({ scheduler, translatorModule, cache, llmTranslator }) => ({
 				scheduler,
@@ -106,9 +105,6 @@ export class Background {
 				cache,
 				llmTranslator,
 			}),
-			{
-				updateFilter: (update, state) => !isEqual(update, state),
-			},
 		);
 
 		// Build translators list
@@ -148,13 +144,11 @@ export class Background {
 		});
 
 		// Update TTS module
-		$config
-			.map(({ ttsModule }) => ttsModule)
-			.watch((ttsModule) => {
-				this.getTTSController().then((ttsController) => {
-					ttsController.updateSpeaker(ttsModule);
-				});
+		selectStore($config, ({ ttsModule }) => ttsModule).watch((ttsModule) => {
+			this.getTTSController().then((ttsController) => {
+				ttsController.updateSpeaker(ttsModule);
 			});
+		});
 
 		// WebDAV config sync (push on write, pull on alarm/startup)
 		await this.webdavSyncManager.start();

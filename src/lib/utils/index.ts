@@ -1,4 +1,4 @@
-import { isEqual } from 'lodash';
+import { deepEqual } from './object';
 
 export const isTextsContainsSubstring = (
 	substring: string,
@@ -35,7 +35,7 @@ export const isEqualIntersection = (obj1: any, obj2: any): boolean => {
 
 	// Compare arrays
 	if (xIsArray && yIsArray) {
-		return isEqual(obj1, obj2);
+		return deepEqual(obj1, obj2);
 	} else if (xIsArray || yIsArray) {
 		return false;
 	}
